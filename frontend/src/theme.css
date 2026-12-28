@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/* 安全区工具类（替代原 tailwindcss-safe-area / SDK 注入） */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bottom-safe-offset-4 {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+.bottom-safe-offset-6 {
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #050b18;
+  --surface: #0b1626;
+  --text: #e8f2fb;
+  --dim: #8fa6bd;
+  --border: #1e3a55;
+  --accent: #67e8f9;
+  --on-accent: #04222e;
+  --radius: 14px;
+  --space-surface: var(--surface);
+  --space-surface-alt: #0e1d33;
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+body {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% -10%, #12325c 0%, transparent 60%),
+    linear-gradient(180deg, #071426 0%, #050b18 40%, #03070f 100%);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+@keyframes status-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+  50% { box-shadow: 0 0 0 4px transparent; opacity: 0.75; }
+}
+
+@keyframes robot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes tour-glow {
+  0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 22px 2px rgba(103, 232, 249, 0.55); }
+  50% { box-shadow: 0 0 0 2px var(--accent), 0 0 34px 8px rgba(103, 232, 249, 0.8); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+
+.status-dot-live {
+  animation: status-pulse 1.8s ease-in-out infinite;
+}
+
+.robot-bob {
+  animation: robot-bob 2.6s ease-in-out infinite;
+}
+
+.card-float {
+  animation: card-float 3.4s ease-in-out infinite;
+}
+
+.tour-highlight {
+  animation: tour-glow 1.2s ease-in-out infinite;
+}
+
+.star-twinkle {
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot-live,
+  .robot-bob,
+  .card-float,
+  .tour-highlight,
+  .star-twinkle {
+    animation: none;
+  }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
