@@ -1,6 +1,6 @@
-package com.xiaole.workbench.zongcai.repository;
+package com.xiaole.workbench.executive.repository;
 
-import com.xiaole.workbench.zongcai.entity.Employee;
+import com.xiaole.workbench.executive.entity.Employee;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

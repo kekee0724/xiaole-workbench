@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { ZongcaiBoard } from "./pages/zongcai/ZongcaiBoard";
+import { ExecutiveBoard } from "./pages/executive/ExecutiveBoard";
 
 /** 模块注册表：应用壳按此表渲染菜单并切换已实现模块。 */
 export interface WorkbenchModule {
@@ -13,7 +13,7 @@ export interface WorkbenchModule {
  * 未实现的模块不要注册到菜单，避免占位空页面；路线图见 README。
  */
 export const MODULES: WorkbenchModule[] = [
-  { id: "zongcai", label: "总裁看板", component: ZongcaiBoard },
+  { id: "executive", label: "总裁看板", component: ExecutiveBoard },
 ];
 
 export const DEFAULT_MODULE_ID = MODULES[0].id;

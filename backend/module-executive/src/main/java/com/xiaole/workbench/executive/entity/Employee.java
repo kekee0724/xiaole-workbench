@@ -1,4 +1,4 @@
-package com.xiaole.workbench.zongcai.entity;
+package com.xiaole.workbench.executive.entity;
 
 import com.xiaole.workbench.common.entity.BaseEntity;
 import jakarta.persistence.Column;
@@ -8,8 +8,8 @@ import jakarta.persistence.UniqueConstraint;
 
 @Entity
 @Table(
-        name = "zongcai_employees",
-        uniqueConstraints = @UniqueConstraint(name = "uk_zongcai_employees_name", columnNames = "name"))
+        name = "executive_employees",
+        uniqueConstraints = @UniqueConstraint(name = "uk_executive_employees_name", columnNames = "name"))
 public class Employee extends BaseEntity {
     @Column(name = "name", nullable = false, length = 40)
     private String name;

@@ -2,13 +2,13 @@
 
 把日常使用的多个效率看板整合到同一个工程里，按日逐步新增模块。当前是**首个模块（总裁看板）上线后的骨架版本**，不是生产系统，不含登录鉴权、多租户或对外服务部署能力；数据库为空密码本地演示配置，请勿暴露到公网。
 
-前端应用壳提供菜单/tab 切换模块，路由形如 `#/zongcai`；后端采用 Maven 多模块，业务表按模块前缀分表（一库分表），便于后续模块独立演进。
+前端应用壳提供菜单/tab 切换模块，路由形如 `#/executive`；后端采用 Maven 多模块，业务表按模块前缀分表（一库分表），便于后续模块独立演进。
 
 ## 模块清单
 
 | # | 模块 | 目录 | 状态 | 日期 |
 | --- | --- | --- | --- | --- |
-| 1 | 总裁看板 | `backend/module-zongcai`、`frontend/src/pages/zongcai` | 已上线 | 2026-12-28 |
+| 1 | 总裁看板 | `backend/module-executive`、`frontend/src/pages/executive` | 已上线 | 2026-12-28 |
 
 后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
 
@@ -26,11 +26,11 @@
 
 桌面 1440×900：
 
-![总裁看板桌面截图](docs/screenshots/zongcai-desktop.png)
+![总裁看板桌面截图](docs/screenshots/executive-desktop.png)
 
 移动 390×844：
 
-![总裁看板移动截图](docs/screenshots/zongcai-mobile.png)
+![总裁看板移动截图](docs/screenshots/executive-mobile.png)
 
 两张截图由无头浏览器访问本地前端、经 Vite 代理真实调用 Spring Boot `GET /api/employees` 后截取，展示 `db/seed.sql` 中的 15 名演示员工与三层楼。
 
@@ -44,7 +44,7 @@
 | `DELETE /api/employees/{name}` | 移除员工 | `{ok,message}` |
 | `POST /api/employees/seed` | 仅空表时灌入 15 人演示数据，不覆盖 | `{seeded,total}` |
 
-表 `zongcai_employees`：`id` / `name`(unique) / `floor` / `duty` / `status`(`working|pending|blocked|done`) / `task` / `sort_order` / `updated_at`。
+表 `executive_employees`：`id` / `name`(unique) / `floor` / `duty` / `status`(`working|pending|blocked|done`) / `task` / `sort_order` / `updated_at`。
 
 ## 本地运行
 
@@ -62,7 +62,7 @@ docker compose up -d mysql
 CREATE DATABASE IF NOT EXISTS xiaole_workbench DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `zongcai_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据）。
+后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据）。
 
 ### 2. 启动后端
 
@@ -106,13 +106,13 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 ├── backend/
 │   ├── pom.xml                     Maven 父工程（模块管理 + dependencyManagement）
 │   ├── common/                     公共层：ApiResponse、全局异常处理、BaseEntity、CORS
-│   ├── module-zongcai/             总裁看板模块（com.xiaole.workbench.zongcai）
+│   ├── module-executive/           总裁看板模块（com.xiaole.workbench.executive）
 │   └── app/                        唯一 Spring Boot 启动入口 + application.yml + db/{schema,seed}.sql
 ├── frontend/
 │   ├── src/App.tsx                 应用壳与菜单路由
 │   ├── src/modules.ts              模块注册表
 │   ├── src/theme.css               共用主题
-│   └── src/pages/zongcai/          总裁看板页面与 REST 请求层
+│   └── src/pages/executive/        总裁看板页面与 REST 请求层
 ├── docs/screenshots/               桌面与移动真实截图
 └── docker-compose.yml              MySQL 8 一键启动
 ```

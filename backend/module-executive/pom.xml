@@ -9,9 +9,9 @@
     <version>1.0.0</version>
   </parent>
 
-  <artifactId>workbench-module-zongcai</artifactId>
-  <name>workbench-module-zongcai</name>
-  <description>总裁看板模块：数字员工状态看板（表前缀 zongcai_）</description>
+  <artifactId>workbench-module-executive</artifactId>
+  <name>workbench-module-executive</name>
+  <description>总裁看板模块：数字员工状态看板（表前缀 executive_）</description>
 
   <dependencies>
     <dependency>

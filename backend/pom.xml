@@ -19,7 +19,7 @@
 
   <modules>
     <module>common</module>
-    <module>module-zongcai</module>
+    <module>module-executive</module>
     <module>app</module>
   </modules>
 
@@ -38,7 +38,7 @@
       </dependency>
       <dependency>
         <groupId>com.xiaole.workbench</groupId>
-        <artifactId>workbench-module-zongcai</artifactId>
+        <artifactId>workbench-module-executive</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

@@ -1,8 +1,8 @@
-package com.xiaole.workbench.zongcai.service;
+package com.xiaole.workbench.executive.service;
 
-import com.xiaole.workbench.zongcai.dto.EmployeeDtos;
-import com.xiaole.workbench.zongcai.entity.Employee;
-import com.xiaole.workbench.zongcai.repository.EmployeeRepository;
+import com.xiaole.workbench.executive.dto.EmployeeDtos;
+import com.xiaole.workbench.executive.entity.Employee;
+import com.xiaole.workbench.executive.repository.EmployeeRepository;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -32,10 +32,10 @@ public class EmployeeService {
         long total = repository.count();
         if (total == 0) {
             runScript("db/seed.sql");
-            System.out.println("[module-zongcai] initialized employees from db/seed.sql: "
+            System.out.println("[module-executive] initialized employees from db/seed.sql: "
                     + repository.count());
         } else {
-            System.out.println("[module-zongcai] employees already present: " + total);
+            System.out.println("[module-executive] employees already present: " + total);
         }
     }
 

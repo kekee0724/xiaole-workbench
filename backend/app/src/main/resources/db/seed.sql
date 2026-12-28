@@ -1,6 +1,6 @@
 -- 总裁看板模块演示团队初始名单（15 人），均为虚构演示数据。
--- 仅在 zongcai_employees 表为空时由 EmployeeService / POST /api/employees/seed 执行，不覆盖已有数据。
-INSERT INTO zongcai_employees (name, floor, duty, status, task, sort_order) VALUES
+-- 仅在 executive_employees 表为空时由 EmployeeService / POST /api/employees/seed 执行，不覆盖已有数据。
+INSERT INTO executive_employees (name, floor, duty, status, task, sort_order) VALUES
 ('BOSS代回', 1, 'BOSS直聘代回复', 'working', '每5分钟盯新消息按口径回复', 0),
 ('前程无忧', 1, '投递与HR轮询', 'working', '每天投递+小程序轮询HR', 1),
 ('微信代回', 1, '微信私聊代回', 'working', '私聊轮询代回，钱和约见先请示', 2),

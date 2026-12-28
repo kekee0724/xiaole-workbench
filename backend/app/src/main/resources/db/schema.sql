@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS zongcai_employees (
+CREATE TABLE IF NOT EXISTS executive_employees (
   id BIGINT NOT NULL AUTO_INCREMENT,
   name VARCHAR(40) NOT NULL,
   floor INT NOT NULL,
@@ -8,6 +8,6 @@ CREATE TABLE IF NOT EXISTS zongcai_employees (
   sort_order INT NOT NULL DEFAULT 0,
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
-  UNIQUE KEY uk_zongcai_employees_name (name),
-  KEY idx_zongcai_employees_floor_order (floor, sort_order, id)
+  UNIQUE KEY uk_executive_employees_name (name),
+  KEY idx_executive_employees_floor_order (floor, sort_order, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

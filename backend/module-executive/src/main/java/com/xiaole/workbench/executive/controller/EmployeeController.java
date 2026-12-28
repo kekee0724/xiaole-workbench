@@ -1,7 +1,7 @@
-package com.xiaole.workbench.zongcai.controller;
+package com.xiaole.workbench.executive.controller;
 
-import com.xiaole.workbench.zongcai.dto.EmployeeDtos;
-import com.xiaole.workbench.zongcai.service.EmployeeService;
+import com.xiaole.workbench.executive.dto.EmployeeDtos;
+import com.xiaole.workbench.executive.service.EmployeeService;
 import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;

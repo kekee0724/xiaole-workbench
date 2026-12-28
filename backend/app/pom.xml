@@ -20,7 +20,7 @@
     </dependency>
     <dependency>
       <groupId>com.xiaole.workbench</groupId>
-      <artifactId>workbench-module-zongcai</artifactId>
+      <artifactId>workbench-module-executive</artifactId>
     </dependency>
     <dependency>
       <groupId>com.mysql</groupId>

@@ -111,7 +111,7 @@ function Sheet({
   );
 }
 
-export function ZongcaiBoard() {
+export function ExecutiveBoard() {
   const queryClient = useQueryClient();
   const employeesQuery = useQuery({
     queryKey: ["employees"],

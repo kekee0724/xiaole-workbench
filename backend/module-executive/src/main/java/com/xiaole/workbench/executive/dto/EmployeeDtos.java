@@ -1,4 +1,4 @@
-package com.xiaole.workbench.zongcai.dto;
+package com.xiaole.workbench.executive.dto;
 
 import java.util.Set;
 
