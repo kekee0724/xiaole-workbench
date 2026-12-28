@@ -1,0 +1,21 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+
+# Node / Vite
+node_modules/
+dist/
+
+# 本地配置与数据库
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+
+# 杂项
+*.log
+.DS_Store
