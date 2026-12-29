@@ -147,6 +147,16 @@ function CitationCard({ hit, index }: { hit: SearchHit; index: number }) {
         <Tag>{hit.chunkLevel} #{hit.chunkId}</Tag>
         {hit.parentChunkId != null && <Tag color="purple">parent #{hit.parentChunkId}</Tag>}
         {hit.contentType !== "text" && <Tag color="gold">{hit.contentType}</Tag>}
+        {hit.sourceModule && <Tag color="geekblue">来源 {hit.sourceModule}</Tag>}
+        {hit.businessRefType && (
+          <a
+            className="kb-mono"
+            href={hit.targetModuleRoute || "#/knowledge"}
+            title={`跳回业务记录 ${hit.businessRefType}#${hit.businessRefId}（P.${hit.pageStart}）`}
+          >
+            关联 {hit.businessRefType}#{hit.businessRefId} · P.{hit.pageStart} ↗
+          </a>
+        )}
       </div>
       <Paragraph className="kb-hit-excerpt" ellipsis={{ rows: 1 }}>{hit.excerpt}</Paragraph>
       <div className="kb-scores">
@@ -234,6 +244,13 @@ export function KnowledgeBoard() {
             {d.fileSizeBytes >= 100 * 1024 * 1024 && <Tag color="cyan">100MB 专项</Tag>}
           </Space>
           <div className="kb-dim kb-mono">{d.fileName} · file_hash {shortHash(d.fileHash)}</div>
+          {d.sourceModule && (
+            <div className="kb-dim">
+              来源模块 <Tag color="geekblue" style={{ marginInlineEnd: 4 }}>{d.sourceModule}</Tag>
+              {d.businessRefType && <span className="kb-mono">关联 {d.businessRefType}#{d.businessRefId}</span>}
+              {d.reviewNote && <span> · {d.reviewNote}</span>}
+            </div>
+          )}
         </div>
       ),
     },
@@ -491,11 +508,15 @@ export function KnowledgeBoard() {
                     {QA_SAMPLES.map((s) => (
                       <Button key={s.label} size="small" onClick={() => doSearch(s.question)}>{s.label}</Button>
                     ))}
+                    <Button size="small" type="link" onClick={() => doSearch("抽奖领奖金额阈值 重复参与")}>业务引用：抽奖规则说明 ↗</Button>
                   </div>
                   {searchResult && (
                     <>
                       <Alert className="kb-prefilter" type="warning" showIcon
-                        message={`权限前置过滤（pre-filter）：scope=${searchResult.permissionFilter.requestedScope}，打分前允许 ${searchResult.permissionFilter.indexedDocumentsAllowed} 个文档、排除 ${searchResult.permissionFilter.indexedDocumentsExcluded} 个文档；候选 ${searchResult.totalCandidates} 条子块，耗时 ${searchResult.latencyMs}ms`} />
+                        message={`权限前置过滤（pre-filter）：scope=${searchResult.permissionFilter.requestedScope}，打分前允许 ${searchResult.permissionFilter.indexedDocumentsAllowed} 个文档、排除 ${searchResult.permissionFilter.indexedDocumentsExcluded} 个文档；候选 ${searchResult.totalCandidates} 条子块，耗时 ${searchResult.latencyMs}ms`}
+                        description={searchResult.permissionFilter.ruleInterceptedDocuments > 0
+                          ? `规则引擎敏感文档拦截：${searchResult.permissionFilter.ruleInterceptSummary}（命中日志可在「规则流程」页查看）`
+                          : undefined} />
                       {(searchResult.hits ?? []).map((h, i) => <CitationCard key={h.chunkId} hit={h} index={i + 1} />)}
                     </>
                   )}

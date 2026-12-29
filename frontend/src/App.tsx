@@ -59,7 +59,11 @@ export function App() {
             <Menu
               mode="horizontal"
               selectedKeys={[activeId]}
-              items={MODULES.map((m) => ({ key: m.id, label: m.label }))}
+              items={MODULES.map((m) => ({
+                key: m.id,
+                label: m.label,
+                style: { paddingInline: 8, marginInline: 0 },
+              }))}
               onClick={({ key }) => selectModule(key)}
               style={{ borderBottom: "none", background: "transparent", minWidth: 0 }}
             />

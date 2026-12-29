@@ -22,6 +22,10 @@ export interface DocumentItem {
   ocrPages: number;
   duplicateOfId: number | null;
   duplicateRejectionNote: string;
+  sourceModule: string;
+  businessRefType: string;
+  businessRefId: number | null;
+  reviewNote: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,6 +92,10 @@ export interface SearchHit {
   hybridScore: number;
   rerankScore: number;
   citation: string;
+  sourceModule: string;
+  businessRefType: string;
+  businessRefId: number | null;
+  targetModuleRoute: string;
 }
 
 export interface PermissionFilter {
@@ -97,6 +105,8 @@ export interface PermissionFilter {
   indexedDocumentsExcluded: number;
   strategy: string;
   note: string;
+  ruleInterceptedDocuments: number;
+  ruleInterceptSummary: string;
 }
 
 export interface SearchResult {
@@ -253,6 +263,9 @@ export const api = {
       totalChunks: number;
       totalJobs: number;
     }>("/api/knowledge/seed", { method: "POST" }),
+  submitReview: (id: number) =>
+    request<{ documentId: number; instanceId: number; eventId: number; status: string }>(
+      `/api/knowledge/documents/${id}/submit-review`, { method: "POST" }),
   evaluation: () => request<EvaluationResult>("/api/knowledge/evaluation"),
   pipeline: () => request<PipelineConfig>("/api/knowledge/pipeline"),
 };

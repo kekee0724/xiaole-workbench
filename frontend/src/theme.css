@@ -114,3 +114,15 @@ body {
     min-height: 2rem;
   }
 }
+
+/* 窄屏下压缩顶部菜单内边距，保证 4 个模块菜单项完整可见 */
+@media (max-width: 640px) {
+  header .ant-menu,
+  header .ant-menu-item {
+    font-size: 12px !important;
+  }
+  header .ant-menu-horizontal > .ant-menu-item {
+    padding-inline: 7px !important;
+    margin-inline: 0 !important;
+  }
+}
