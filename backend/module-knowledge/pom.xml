@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.xiaole.workbench</groupId>
+    <artifactId>xiaole-workbench</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>workbench-module-knowledge</artifactId>
+  <name>workbench-module-knowledge</name>
+  <description>知识库 RAG 模块：大 PDF 流式入库、父子分块、双 hash 幂等、混合检索与带引用问答</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>

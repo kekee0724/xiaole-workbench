@@ -33,3 +33,75 @@ CREATE TABLE IF NOT EXISTS lottery_entries (
   PRIMARY KEY (id),
   KEY idx_lottery_entries_updated (updated_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 知识库 RAG 模块（额外新增，不占每日模块名额）
+CREATE TABLE IF NOT EXISTS knowledge_documents (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  title VARCHAR(200) NOT NULL,
+  doc_type VARCHAR(20) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_size_bytes BIGINT NOT NULL,
+  page_count INT NOT NULL,
+  file_hash VARCHAR(64) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  chunk_count INT NOT NULL DEFAULT 0,
+  parent_chunk_count INT NOT NULL DEFAULT 0,
+  child_chunk_count INT NOT NULL DEFAULT 0,
+  ingestion_duration_ms BIGINT NOT NULL DEFAULT 0,
+  access_scope VARCHAR(32) NOT NULL DEFAULT 'public',
+  text_layer_coverage DOUBLE NOT NULL DEFAULT 0,
+  garbled_rate DOUBLE NOT NULL DEFAULT 0,
+  ocr_triggered BIT(1) NOT NULL DEFAULT b'0',
+  ocr_pages INT NOT NULL DEFAULT 0,
+  duplicate_of_id BIGINT DEFAULT NULL,
+  duplicate_rejection_note VARCHAR(300) NOT NULL DEFAULT '',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_knowledge_documents_file_hash (file_hash),
+  KEY idx_knowledge_documents_status_scope (status, access_scope, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS knowledge_chunks (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  document_id BIGINT NOT NULL,
+  parent_chunk_id BIGINT DEFAULT NULL,
+  chunk_level VARCHAR(16) NOT NULL,
+  chunk_index INT NOT NULL,
+  page_start INT NOT NULL,
+  page_end INT NOT NULL,
+  token_count INT NOT NULL,
+  chunk_strategy VARCHAR(80) NOT NULL,
+  content_type VARCHAR(16) NOT NULL DEFAULT 'text',
+  content VARCHAR(6000) NOT NULL,
+  content_hash VARCHAR(64) NOT NULL,
+  embedding_json JSON NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_knowledge_chunks_doc_hash (document_id, content_hash),
+  KEY idx_knowledge_chunks_doc_level (document_id, chunk_level, page_start),
+  KEY idx_knowledge_chunks_parent (parent_chunk_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ingestion_jobs (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  document_id BIGINT NOT NULL,
+  stage VARCHAR(20) NOT NULL,
+  progress_percent INT NOT NULL DEFAULT 0,
+  attempt_no INT NOT NULL DEFAULT 1,
+  total_pages INT NOT NULL DEFAULT 0,
+  processed_pages INT NOT NULL DEFAULT 0,
+  ocr_pages INT NOT NULL DEFAULT 0,
+  batch_size INT NOT NULL DEFAULT 32,
+  rate_limit_per_min INT NOT NULL DEFAULT 60,
+  error_message VARCHAR(500) NOT NULL DEFAULT '',
+  stage_trace JSON NOT NULL,
+  started_at DATETIME(3) DEFAULT NULL,
+  finished_at DATETIME(3) DEFAULT NULL,
+  duration_ms BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_ingestion_jobs_doc_stage (document_id, stage, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
