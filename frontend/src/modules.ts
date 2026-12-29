@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { ExecutiveBoard } from "./pages/executive/ExecutiveBoard";
 import { LotteryBoard } from "./pages/lottery/LotteryBoard";
+import { KnowledgeBoard } from "./pages/knowledge/KnowledgeBoard";
 
 /** 模块注册表：应用壳按此表渲染菜单并切换已实现模块。 */
 export interface WorkbenchModule {
@@ -16,6 +17,7 @@ export interface WorkbenchModule {
 export const MODULES: WorkbenchModule[] = [
   { id: "executive", label: "总裁看板", component: ExecutiveBoard },
   { id: "lottery", label: "抽奖看板", component: LotteryBoard },
+  { id: "knowledge", label: "知识库 RAG", component: KnowledgeBoard },
 ];
 
 export const DEFAULT_MODULE_ID = MODULES[0].id;
