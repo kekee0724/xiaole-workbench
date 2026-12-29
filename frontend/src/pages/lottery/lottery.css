@@ -1,0 +1,103 @@
+/* 抽奖看板局部样式：沿用移植源浅色设计（白卡 + 蓝色主按钮），作用域限定 .lottery-scope，
+   不影响工作台其他模块。 */
+.lottery-scope {
+  color-scheme: light;
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-2: #eef1f7;
+  --text: #151b28;
+  --dim: #68738a;
+  --border: #e3e8f1;
+  --accent: #2f6bff;
+  --accent-strong: #1f56dd;
+  --accent-soft: #e7efff;
+  --on-accent: #ffffff;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(21, 27, 40, 0.05), 0 4px 16px rgba(21, 27, 40, 0.05);
+  --shadow-lg: 0 8px 32px rgba(21, 27, 40, 0.16);
+  --tile-folder-bg: #fef3d8;
+  --tile-folder-fg: #d98a06;
+  --tile-image-bg: #e2f6ec;
+  --tile-image-fg: #0e9f6e;
+  --tile-document-bg: #e3efff;
+  --tile-document-fg: #2f6bff;
+  --tile-archive-bg: #ffe9e2;
+  --tile-archive-fg: #e4572e;
+  --tile-other-bg: #eceff5;
+  --tile-other-fg: #68738a;
+
+  min-height: calc(100vh - 44px);
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lottery-scope .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.lottery-scope .primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 0.55rem 1.15rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(47, 107, 255, 0.35);
+  transition: background 0.15s, transform 0.1s;
+}
+.lottery-scope .primary-btn:hover { background: var(--accent-strong); }
+.lottery-scope .primary-btn:active { transform: scale(0.98); }
+
+.lottery-scope .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.lottery-scope .chip.active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lottery-scope .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.lottery-scope .tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  flex-shrink: 0;
+}
+.lottery-scope .tile-folder { background: var(--tile-folder-bg); color: var(--tile-folder-fg); }
+.lottery-scope .tile-image { background: var(--tile-image-bg); color: var(--tile-image-fg); }
+.lottery-scope .tile-document { background: var(--tile-document-bg); color: var(--tile-document-fg); }
+.lottery-scope .tile-archive { background: var(--tile-archive-bg); color: var(--tile-archive-fg); }
+.lottery-scope .tile-other { background: var(--tile-other-bg); color: var(--tile-other-fg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lottery-scope .primary-btn { transition: none; }
+}
