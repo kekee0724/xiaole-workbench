@@ -14,7 +14,8 @@ public final class KnowledgeDtos {
             int parentChunkCount, int childChunkCount, long ingestionDurationMs,
             String accessScope, double textLayerCoverage, double garbledRate,
             boolean ocrTriggered, int ocrPages, Long duplicateOfId,
-            String duplicateRejectionNote, LocalDateTime createdAt, LocalDateTime updatedAt) {}
+            String duplicateRejectionNote, String sourceModule, String businessRefType,
+            Long businessRefId, String reviewNote, LocalDateTime createdAt, LocalDateTime updatedAt) {}
 
     public record StageTraceEntry(
             String stage, int progressPercent, int processedPages, String note, String at) {}
@@ -38,12 +39,14 @@ public final class KnowledgeDtos {
             String chunkLevel, int pageStart, int pageEnd, int tokenCount,
             String contentType, String excerpt, double keywordScore,
             double vectorScore, double hybridScore, double rerankScore,
-            String citation) {}
+            String citation, String sourceModule, String businessRefType,
+            Long businessRefId, String targetModuleRoute) {}
 
     public record PermissionFilterDto(
             String requestedScope, List<String> allowedScopes,
             int indexedDocumentsAllowed, int indexedDocumentsExcluded,
-            String strategy, String note) {}
+            String strategy, String note, int ruleInterceptedDocuments,
+            String ruleInterceptSummary) {}
 
     public record SearchResultDto(
             String query, String scope, int topK, List<SearchHitDto> hits,

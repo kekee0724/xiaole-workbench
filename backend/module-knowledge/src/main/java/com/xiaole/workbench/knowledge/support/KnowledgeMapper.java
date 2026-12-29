@@ -23,7 +23,8 @@ public class KnowledgeMapper {
                 d.getParentChunkCount(), d.getChildChunkCount(), d.getIngestionDurationMs(),
                 d.getAccessScope(), d.getTextLayerCoverage(), d.getGarbledRate(),
                 d.isOcrTriggered(), d.getOcrPages(), d.getDuplicateOfId(),
-                d.getDuplicateRejectionNote(), d.getCreatedAt(), d.getUpdatedAt());
+                d.getDuplicateRejectionNote(), d.getSourceModule(), d.getBusinessRefType(),
+                d.getBusinessRefId(), d.getReviewNote(), d.getCreatedAt(), d.getUpdatedAt());
     }
 
     public KnowledgeDtos.JobDto toDto(IngestionJob j, String documentTitle) {

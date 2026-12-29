@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(
@@ -29,6 +30,13 @@ public class Employee extends BaseEntity {
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder;
 
+    /** 规则流程联动：超时催办次数与最近催办时间（最小字段改动）。 */
+    @Column(name = "reminder_count", nullable = false)
+    private Integer reminderCount = 0;
+
+    @Column(name = "reminded_at")
+    private LocalDateTime remindedAt;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public Integer getFloor() { return floor; }
@@ -41,4 +49,8 @@ public class Employee extends BaseEntity {
     public void setTask(String task) { this.task = task; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
+    public Integer getReminderCount() { return reminderCount; }
+    public void setReminderCount(Integer reminderCount) { this.reminderCount = reminderCount; }
+    public LocalDateTime getRemindedAt() { return remindedAt; }
+    public void setRemindedAt(LocalDateTime remindedAt) { this.remindedAt = remindedAt; }
 }

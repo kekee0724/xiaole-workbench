@@ -3,6 +3,7 @@ package com.xiaole.workbench.knowledge.controller;
 import com.xiaole.workbench.common.ApiResponse;
 import com.xiaole.workbench.knowledge.dto.KnowledgeDtos;
 import com.xiaole.workbench.knowledge.service.KnowledgeIngestionService;
+import com.xiaole.workbench.knowledge.service.KnowledgeIntegrationService;
 import com.xiaole.workbench.knowledge.service.KnowledgeRetrievalService;
 import com.xiaole.workbench.knowledge.service.KnowledgeSeedService;
 import com.xiaole.workbench.knowledge.service.KnowledgeService;
@@ -23,16 +24,19 @@ public class KnowledgeController {
     private final KnowledgeSeedService seedService;
     private final KnowledgeIngestionService ingestionService;
     private final KnowledgeRetrievalService retrievalService;
+    private final KnowledgeIntegrationService integrationService;
 
     public KnowledgeController(
             KnowledgeService service,
             KnowledgeSeedService seedService,
             KnowledgeIngestionService ingestionService,
-            KnowledgeRetrievalService retrievalService) {
+            KnowledgeRetrievalService retrievalService,
+            KnowledgeIntegrationService integrationService) {
         this.service = service;
         this.seedService = seedService;
         this.ingestionService = ingestionService;
         this.retrievalService = retrievalService;
+        this.integrationService = integrationService;
     }
 
     @GetMapping("/documents")
@@ -87,6 +91,12 @@ public class KnowledgeController {
     @PostMapping("/qa")
     public ApiResponse<KnowledgeDtos.QaResultDto> qa(@RequestBody QaQuery request) {
         return ApiResponse.ok(retrievalService.qa(request.question(), request.scope()));
+    }
+
+    /** 业务联动：INDEXED 文档发起发布审批流（规则门控 → 流程审核 → 回调更新状态）。 */
+    @PostMapping("/documents/{id}/submit-review")
+    public ApiResponse<?> submitForReview(@PathVariable long id) {
+        return ApiResponse.ok(integrationService.submitForReview(id));
     }
 
     /** 幂等 seed：重复调用不重复造数据。 */

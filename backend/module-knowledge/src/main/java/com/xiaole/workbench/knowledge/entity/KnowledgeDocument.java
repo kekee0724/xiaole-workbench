@@ -69,6 +69,19 @@ public class KnowledgeDocument extends BaseEntity {
     @Column(name = "duplicate_rejection_note", nullable = false, length = 300)
     private String duplicateRejectionNote = "";
 
+    /** 业务化来源与引用关联（与规则流程/业务面板联动的最小字段改动）。 */
+    @Column(name = "source_module", nullable = false, length = 40)
+    private String sourceModule = "";
+
+    @Column(name = "business_ref_type", nullable = false, length = 40)
+    private String businessRefType = "";
+
+    @Column(name = "business_ref_id")
+    private Long businessRefId;
+
+    @Column(name = "review_note", nullable = false, length = 500)
+    private String reviewNote = "";
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -126,6 +139,15 @@ public class KnowledgeDocument extends BaseEntity {
 
     public String getDuplicateRejectionNote() { return duplicateRejectionNote; }
     public void setDuplicateRejectionNote(String duplicateRejectionNote) { this.duplicateRejectionNote = duplicateRejectionNote; }
+
+    public String getSourceModule() { return sourceModule; }
+    public void setSourceModule(String sourceModule) { this.sourceModule = sourceModule; }
+    public String getBusinessRefType() { return businessRefType; }
+    public void setBusinessRefType(String businessRefType) { this.businessRefType = businessRefType; }
+    public Long getBusinessRefId() { return businessRefId; }
+    public void setBusinessRefId(Long businessRefId) { this.businessRefId = businessRefId; }
+    public String getReviewNote() { return reviewNote; }
+    public void setReviewNote(String reviewNote) { this.reviewNote = reviewNote; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

@@ -1,6 +1,7 @@
 package com.xiaole.workbench.knowledge.service;
 
 import com.xiaole.workbench.knowledge.dto.KnowledgeDtos;
+import com.xiaole.workbench.ruleflow.service.RuleEngineService;
 import com.xiaole.workbench.knowledge.entity.KnowledgeChunk;
 import com.xiaole.workbench.knowledge.entity.KnowledgeDocument;
 import com.xiaole.workbench.knowledge.repository.KnowledgeChunkRepository;
@@ -31,12 +32,15 @@ public class KnowledgeRetrievalService {
 
     private final KnowledgeDocumentRepository documentRepository;
     private final KnowledgeChunkRepository chunkRepository;
+    private final RuleEngineService ruleEngineService;
 
     public KnowledgeRetrievalService(
             KnowledgeDocumentRepository documentRepository,
-            KnowledgeChunkRepository chunkRepository) {
+            KnowledgeChunkRepository chunkRepository,
+            RuleEngineService ruleEngineService) {
         this.documentRepository = documentRepository;
         this.chunkRepository = chunkRepository;
+        this.ruleEngineService = ruleEngineService;
     }
 
     public List<String> resolveAllowedScopes(String requestedScope) {
@@ -53,12 +57,15 @@ public class KnowledgeRetrievalService {
     public KnowledgeDtos.PermissionFilterDto permissionFilter(String requestedScope) {
         String scope = requestedScope == null || requestedScope.isBlank() ? "public" : requestedScope.trim();
         List<String> allowed = resolveAllowedScopes(scope);
-        int allowedDocs = documentRepository.findByAccessScopeInAndStatus(allowed, "INDEXED").size();
-        int allIndexed = documentRepository.findByStatus("INDEXED").size();
+        int allowedDocs = documentRepository.findByAccessScopeInAndStatus(allowed, "INDEXED").size()
+                + documentRepository.findByAccessScopeInAndStatus(allowed, "PUBLISHED").size();
+        int allIndexed = documentRepository.findByStatus("INDEXED").size()
+                + documentRepository.findByStatus("PUBLISHED").size();
         return new KnowledgeDtos.PermissionFilterDto(
                 scope, allowed, allowedDocs, Math.max(0, allIndexed - allowedDocs),
-                "pre-filter(before scoring)",
-                "在关键词/向量打分之前按文档 access_scope 于数据库层过滤；被排除文档不进入候选集与排序");
+                "pre-filter(before scoring) + rule-engine sensitive gate",
+                "在关键词/向量打分之前按文档 access_scope 于数据库层过滤；敏感文档再由规则引擎判定并落命中日志",
+                0, "无规则拦截");
     }
 
     /** 混合检索：权限前置过滤 → 关键词+向量混合打分 → rerank → 引用溯源。 */
@@ -69,11 +76,38 @@ public class KnowledgeRetrievalService {
         long started = System.nanoTime();
         int limit = Math.max(1, Math.min(20, topK));
         List<String> allowed = resolveAllowedScopes(scope);
-        KnowledgeDtos.PermissionFilterDto filter = permissionFilter(scope);
+        KnowledgeDtos.PermissionFilterDto baseFilter = permissionFilter(scope);
 
         // 权限前置过滤：SQL 层按文档 access_scope 与 INDEXED 状态筛选，再取子块候选
         List<KnowledgeChunk> candidates = chunkRepository.findPermissionFilteredChildChunks(allowed);
-        Map<Long, String> titles = documentTitleMap();
+        Map<Long, KnowledgeDocument> documents = documentMap();
+        Map<Long, String> titles = new HashMap<>();
+        documents.forEach((id, doc) -> titles.put(id, doc.getTitle()));
+        // 业务联动：敏感文档由规则引擎判定拦截（打分前过滤，命中的规则逐项解释落 rule_execution_logs）
+        List<String> blockedTitles = new ArrayList<>();
+        Set<Long> blockedDocIds = new LinkedHashSet<>();
+        for (KnowledgeDocument doc : documents.values()) {
+            if (!"restricted".equals(doc.getAccessScope())
+                    || (!"INDEXED".equals(doc.getStatus()) && !"PUBLISHED".equals(doc.getStatus()))) continue;
+            var decision = ruleEngineService.evaluateForIntegration(
+                    "knowledge_sensitive_access", "knowledge_retrieval",
+                    "document:" + doc.getId(),
+                    Map.of("requestedScope", scope, "documentAccessScope", doc.getAccessScope()));
+            if (decision.intercepted()) {
+                blockedDocIds.add(doc.getId());
+                blockedTitles.add(doc.getTitle());
+            }
+        }
+        if (!blockedDocIds.isEmpty()) {
+            candidates = candidates.stream()
+                    .filter(c -> !blockedDocIds.contains(c.getDocumentId()))
+                    .toList();
+        }
+        KnowledgeDtos.PermissionFilterDto filter = new KnowledgeDtos.PermissionFilterDto(
+                baseFilter.requestedScope(), baseFilter.allowedScopes(), baseFilter.indexedDocumentsAllowed(),
+                baseFilter.indexedDocumentsExcluded(), baseFilter.strategy(), baseFilter.note(),
+                blockedDocIds.size(), blockedDocIds.isEmpty()
+                        ? "无规则拦截" : "规则 knowledge_sensitive_access 拦截：" + String.join("、", blockedTitles));
         double[] queryVector = VectorMath.embed(query);
         List<String> queryTerms = VectorMath.distinctTerms(query);
 
@@ -103,6 +137,12 @@ public class KnowledgeRetrievalService {
             String pageRef = chunk.getPageStart() == chunk.getPageEnd()
                     ? "P." + chunk.getPageStart()
                     : "P." + chunk.getPageStart() + "-P." + chunk.getPageEnd();
+            KnowledgeDocument doc = documents.get(chunk.getDocumentId());
+            String sourceModule = doc == null ? "" : doc.getSourceModule();
+            String businessRefType = doc == null ? "" : doc.getBusinessRefType();
+            Long businessRefId = doc == null ? null : doc.getBusinessRefId();
+            String businessRef = businessRefType.isEmpty() ? ""
+                    : " · 业务引用[" + businessRefType + "#" + businessRefId + " · " + pageRef + "]";
             top.add(new KnowledgeDtos.SearchHitDto(
                     chunk.getId(), chunk.getDocumentId(), title, chunk.getParentChunkId(),
                     chunk.getChunkLevel(), chunk.getPageStart(), chunk.getPageEnd(),
@@ -110,7 +150,9 @@ public class KnowledgeRetrievalService {
                     round(s.keyword()), round(s.vector()), round(s.hybrid()), round(r.rerank()),
                     "《" + title + "》" + pageRef + " · chunk #" + chunk.getId()
                             + (chunk.getParentChunkId() != null
-                                    ? " (parent #" + chunk.getParentChunkId() + ")" : "")));
+                                    ? " (parent #" + chunk.getParentChunkId() + ")" : "")
+                            + businessRef,
+                    sourceModule, businessRefType, businessRefId, routeOf(sourceModule)));
         }
         long latencyMs = (System.nanoTime() - started) / 1_000_000;
         return new KnowledgeDtos.SearchResultDto(
@@ -294,12 +336,23 @@ public class KnowledgeRetrievalService {
     private record EvalSpec(String query, String category, String source, List<Integer> pages) {}
     private record ScoredGroundTruth(Long id, double score) {}
 
-    private Map<Long, String> documentTitleMap() {
-        Map<Long, String> map = new HashMap<>();
+    private Map<Long, KnowledgeDocument> documentMap() {
+        Map<Long, KnowledgeDocument> map = new HashMap<>();
         for (KnowledgeDocument doc : documentRepository.findAll()) {
-            map.put(doc.getId(), doc.getTitle());
+            map.put(doc.getId(), doc);
         }
         return map;
+    }
+
+    /** 业务引用跳回对应面板路由（生产可接各模块详情页路由表）。 */
+    private static String routeOf(String sourceModule) {
+        if (sourceModule == null) return "";
+        return switch (sourceModule) {
+            case "module-lottery" -> "#/lottery";
+            case "module-executive" -> "#/executive";
+            case "module-ruleflow" -> "#/ruleflow";
+            default -> "";
+        };
     }
 
     private static String excerpt(String content, int max) {

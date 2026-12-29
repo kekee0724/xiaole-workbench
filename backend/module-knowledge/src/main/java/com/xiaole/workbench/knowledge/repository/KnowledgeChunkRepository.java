@@ -22,13 +22,13 @@ public interface KnowledgeChunkRepository
     void deleteByDocumentId(Long documentId);
 
     /**
-     * 权限前置过滤（pre-filter）：在打分/向量计算之前，先按文档 access_scope 与 INDEXED 状态筛候选。
+     * 权限前置过滤（pre-filter）：在打分/向量计算之前，先按文档 access_scope 与可检索状态（INDEXED/PUBLISHED）筛候选。
      * 被排除的文档不会进入检索排序，避免「先检索后过滤」造成的越权泄漏与召回污染。
      */
     @Query("""
             SELECT c FROM KnowledgeChunk c
             JOIN KnowledgeDocument d ON c.documentId = d.id
-            WHERE d.accessScope IN :scopes AND d.status = 'INDEXED'
+            WHERE d.accessScope IN :scopes AND d.status IN ('INDEXED', 'PUBLISHED')
             """)
     List<KnowledgeChunk> findPermissionFilteredChunks(@Param("scopes") Collection<String> scopes);
 
@@ -36,7 +36,7 @@ public interface KnowledgeChunkRepository
     @Query("""
             SELECT c FROM KnowledgeChunk c
             JOIN KnowledgeDocument d ON c.documentId = d.id
-            WHERE d.accessScope IN :scopes AND d.status = 'INDEXED' AND c.chunkLevel = 'child'
+            WHERE d.accessScope IN :scopes AND d.status IN ('INDEXED', 'PUBLISHED') AND c.chunkLevel = 'child'
             """)
     List<KnowledgeChunk> findPermissionFilteredChildChunks(@Param("scopes") Collection<String> scopes);
 }

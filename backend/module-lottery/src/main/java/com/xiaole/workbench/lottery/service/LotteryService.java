@@ -29,9 +29,11 @@ import org.springframework.util.StringUtils;
 @Service
 public class LotteryService {
     private final LotteryRepository repository;
+    private final LotteryIntegrationService integrationService;
 
-    public LotteryService(LotteryRepository repository) {
+    public LotteryService(LotteryRepository repository, LotteryIntegrationService integrationService) {
         this.repository = repository;
+        this.integrationService = integrationService;
     }
 
     /** schema.sql 已由 Spring SQL init 在 JPA 之前执行；此处仅在空表时灌入演示数据。 */
@@ -57,6 +59,14 @@ public class LotteryService {
     public ItemResult add(LotteryFields req) {
         LotteryEntry entry = new LotteryEntry();
         applyFields(entry, req);
+        // 业务联动：重复参与/重复登记由规则引擎拦截并落可解释命中日志
+        long existing = repository.countByPlatformAndOrganizerAndTitle(
+                entry.getPlatform(), entry.getOrganizer(), entry.getTitle());
+        String intercept = integrationService.checkDuplicate(
+                entry.getPlatform(), entry.getOrganizer(), entry.getTitle(), existing);
+        if (!intercept.isEmpty()) {
+            throw new IllegalArgumentException("规则拦截：" + intercept);
+        }
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MILLIS);
         entry.setEnteredAt(
                 "todo".equals(entry.getStatus()) || "skipped".equals(entry.getStatus()) ? null : now);

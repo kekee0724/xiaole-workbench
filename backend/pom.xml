@@ -19,6 +19,7 @@
 
   <modules>
     <module>common</module>
+    <module>module-ruleflow</module>
     <module>module-executive</module>
     <module>module-lottery</module>
     <module>module-knowledge</module>
@@ -51,6 +52,11 @@
       <dependency>
         <groupId>com.xiaole.workbench</groupId>
         <artifactId>workbench-module-knowledge</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xiaole.workbench</groupId>
+        <artifactId>workbench-module-ruleflow</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

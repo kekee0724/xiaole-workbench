@@ -2,6 +2,7 @@ package com.xiaole.workbench.executive.controller;
 
 import com.xiaole.workbench.executive.dto.EmployeeDtos;
 import com.xiaole.workbench.executive.service.EmployeeService;
+import com.xiaole.workbench.executive.service.ExecutiveOverdueService;
 import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/employees")
 public class EmployeeController {
     private final EmployeeService service;
+    private final ExecutiveOverdueService overdueService;
 
-    public EmployeeController(EmployeeService service) {
+    public EmployeeController(EmployeeService service, ExecutiveOverdueService overdueService) {
         this.service = service;
+        this.overdueService = overdueService;
     }
 
     /** listEmployees */
@@ -44,6 +47,12 @@ public class EmployeeController {
     @DeleteMapping("/{name}")
     public EmployeeDtos.EmployeeResult removeEmployee(@PathVariable String name) {
         return service.remove(name);
+    }
+
+    /** 业务联动：员工任务超时规则判定并触发催办流程 */
+    @PostMapping("/{name}/check-overdue")
+    public Map<String, Object> checkOverdue(@PathVariable String name) {
+        return overdueService.checkOverdue(name);
     }
 
     /** seedInitialEmployees */

@@ -1,6 +1,7 @@
 package com.xiaole.workbench.lottery.controller;
 
 import com.xiaole.workbench.lottery.dto.LotteryDtos;
+import com.xiaole.workbench.lottery.service.LotteryIntegrationService;
 import com.xiaole.workbench.lottery.service.LotteryService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,9 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/lotteries")
 public class LotteryController {
     private final LotteryService service;
+    private final LotteryIntegrationService integrationService;
 
-    public LotteryController(LotteryService service) {
+    public LotteryController(LotteryService service, LotteryIntegrationService integrationService) {
         this.service = service;
+        this.integrationService = integrationService;
     }
 
     /** listLotteries */
@@ -59,6 +62,12 @@ public class LotteryController {
     @DeleteMapping("/{id}")
     public LotteryDtos.OkResult deleteLottery(@PathVariable long id) {
         return service.delete(id);
+    }
+
+    /** 业务联动：中奖条目发起领奖审批，金额阈值规则决定小额/大额审批链 */
+    @PostMapping("/{id}/claim")
+    public Object claim(@PathVariable long id) {
+        return integrationService.claim(id);
     }
 
     /** 仅空表时灌入演示数据 */

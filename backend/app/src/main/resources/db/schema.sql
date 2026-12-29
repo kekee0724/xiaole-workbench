@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS executive_employees (
   status VARCHAR(20) NOT NULL,
   task VARCHAR(200) NOT NULL,
   sort_order INT NOT NULL DEFAULT 0,
+  reminder_count INT NOT NULL DEFAULT 0,
+  reminded_at DATETIME(3) DEFAULT NULL,
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   UNIQUE KEY uk_executive_employees_name (name),
@@ -55,6 +57,10 @@ CREATE TABLE IF NOT EXISTS knowledge_documents (
   ocr_pages INT NOT NULL DEFAULT 0,
   duplicate_of_id BIGINT DEFAULT NULL,
   duplicate_rejection_note VARCHAR(300) NOT NULL DEFAULT '',
+  source_module VARCHAR(40) NOT NULL DEFAULT '',
+  business_ref_type VARCHAR(40) NOT NULL DEFAULT '',
+  business_ref_id BIGINT DEFAULT NULL,
+  review_note VARCHAR(500) NOT NULL DEFAULT '',
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
@@ -104,4 +110,144 @@ CREATE TABLE IF NOT EXISTS ingestion_jobs (
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   KEY idx_ingestion_jobs_doc_stage (document_id, stage, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 规则引擎与流程引擎模块（额外新增，不占每日模块名额）
+CREATE TABLE IF NOT EXISTS rule_definitions (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(80) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  category VARCHAR(40) NOT NULL DEFAULT 'general',
+  description VARCHAR(500) NOT NULL DEFAULT '',
+  enabled BIT(1) NOT NULL DEFAULT b'1',
+  conflict_strategy VARCHAR(24) NOT NULL DEFAULT 'FIRST_MATCH',
+  active_version INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_rule_definitions_code (code),
+  KEY idx_rule_definitions_category (category, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS rule_versions (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  definition_id BIGINT NOT NULL,
+  version_no INT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+  conditions_json JSON NOT NULL,
+  actions_json JSON NOT NULL,
+  priority INT NOT NULL DEFAULT 100,
+  conflict_strategy VARCHAR(24) NOT NULL DEFAULT 'FIRST_MATCH',
+  change_note VARCHAR(300) NOT NULL DEFAULT '',
+  published_at DATETIME(3) DEFAULT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_rule_versions_def_ver (definition_id, version_no),
+  KEY idx_rule_versions_status (status, definition_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS rule_execution_logs (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  rule_code VARCHAR(80) NOT NULL,
+  version_no INT NOT NULL,
+  rule_name VARCHAR(120) NOT NULL DEFAULT '',
+  matched BIT(1) NOT NULL DEFAULT b'0',
+  conflict_strategy VARCHAR(24) NOT NULL DEFAULT 'FIRST_MATCH',
+  input_json JSON NOT NULL,
+  explanations_json JSON NOT NULL,
+  actions_json JSON NOT NULL,
+  reason VARCHAR(500) NOT NULL DEFAULT '',
+  business_type VARCHAR(40) NOT NULL DEFAULT '',
+  business_id VARCHAR(80) NOT NULL DEFAULT '',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_rule_execution_logs_code_time (rule_code, created_at, id),
+  KEY idx_rule_execution_logs_business (business_type, business_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_definitions (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(80) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  description VARCHAR(500) NOT NULL DEFAULT '',
+  version INT NOT NULL DEFAULT 1,
+  nodes_json JSON NOT NULL,
+  enabled BIT(1) NOT NULL DEFAULT b'1',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_workflow_definitions_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_instances (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  definition_code VARCHAR(80) NOT NULL,
+  business_type VARCHAR(40) NOT NULL,
+  business_id VARCHAR(80) NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'RUNNING',
+  current_node_key VARCHAR(60) NOT NULL DEFAULT '',
+  variables_json JSON NOT NULL,
+  version BIGINT NOT NULL DEFAULT 0,
+  started_by VARCHAR(60) NOT NULL DEFAULT 'demo-employee-01',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_workflow_instances_status (status, id),
+  KEY idx_workflow_instances_business (business_type, business_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_tasks (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  instance_id BIGINT NOT NULL,
+  node_key VARCHAR(60) NOT NULL,
+  node_name VARCHAR(120) NOT NULL,
+  assignee VARCHAR(60) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+  approve_mode VARCHAR(20) NOT NULL DEFAULT 'SINGLE',
+  action VARCHAR(20) NOT NULL DEFAULT '',
+  comment VARCHAR(500) NOT NULL DEFAULT '',
+  idempotency_key VARCHAR(120) NOT NULL DEFAULT '',
+  reminder_count INT NOT NULL DEFAULT 0,
+  last_reminded_at DATETIME(3) DEFAULT NULL,
+  due_at DATETIME(3) DEFAULT NULL,
+  version BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_workflow_tasks_status_assignee (status, assignee, id),
+  KEY idx_workflow_tasks_instance (instance_id, node_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_task_history (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  instance_id BIGINT NOT NULL,
+  task_id BIGINT NOT NULL,
+  actor VARCHAR(60) NOT NULL DEFAULT '',
+  action VARCHAR(30) NOT NULL,
+  comment VARCHAR(500) NOT NULL DEFAULT '',
+  idempotency_key VARCHAR(120) NOT NULL DEFAULT '',
+  detail_json JSON NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_workflow_task_history_instance (instance_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ruleflow_integration_events (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  event_type VARCHAR(60) NOT NULL,
+  source_module VARCHAR(40) NOT NULL,
+  business_type VARCHAR(40) NOT NULL,
+  business_id VARCHAR(80) NOT NULL DEFAULT '',
+  payload_json JSON NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+  result_note VARCHAR(500) NOT NULL DEFAULT '',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_ruleflow_events_type (event_type, id),
+  KEY idx_ruleflow_events_business (business_type, business_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -68,11 +68,12 @@ public class KnowledgeSeedService {
         LocalDateTime now = LocalDateTime.now();
         int insertedChunks = 0;
 
-        // 1) 100MB 产品手册（旗舰演示文档）
+        // 1) 100MB 产品手册（大 PDF 流水线基准文档；原口径与评测集保持不变）
         KnowledgeDocument manual = saveDocument(
                 "星桥智控 X200 工业网关产品手册（100MB）", "pdf", "100MB 产品手册.pdf",
                 104857600L, 1180, MANUAL_HASH, "INDEXED", 3200, 320, 2880, 462000L,
-                "public", 0.912, 0.021, true, 47, null, "", now.minusSeconds(900));
+                "public", 0.912, 0.021, true, 47, null, "", now.minusSeconds(900),
+                "demo-archive", "", null, "");
         insertManualChunks(manual.getId());
         insertedChunks += 3200;
         saveJob(manual.getId(), "INDEXED", 100, 1, 1180, 1180, 47, 32, 60, "",
@@ -88,55 +89,58 @@ public class KnowledgeSeedService {
                         new KnowledgeDtos.StageTraceEntry("FAILED", 0, 0, "DUPLICATE_FILE_REJECTED", TRACE_TIME.format(now.minusSeconds(119))))),
                 now.minusSeconds(120), now.minusSeconds(119), 1200L);
 
-        // 2) 现场安装速查卡（已索引，public）
+        // 2) 抽奖规则说明（业务化：来源 module-lottery，引用指向中奖演示条目）
         KnowledgeDocument quick = saveDocument(
-                "X200 现场安装速查卡", "pdf", "installation-quick-card.pdf",
-                3355443L, 24, sha("demo-install-quick-card"), "INDEXED", 68, 8, 60,
-                18600L, "public", 0.978, 0.004, false, 0, null, "", now.minusSeconds(800));
+                "抽奖规则说明与领奖流程", "pdf", "lottery-rule-guide.pdf",
+                3355443L, 24, sha("demo-lottery-rule-guide"), "INDEXED", 68, 8, 60,
+                18600L, "public", 0.978, 0.004, false, 0, null, "", now.minusSeconds(800),
+                "module-lottery", "lottery_entry", 4L, "");
         insertedChunks += insertSimpleChunks(quick.getId(), 8, 60, 24,
-                "现场安装速查卡", List.of(
-                        "断电固定 DIN 导轨，确认卡扣锁止",
-                        "24V DC 电源 L+/M 端子不得反接，保护地单独连接",
-                        "ETH0 接入千兆网口，检查链路灯常亮",
-                        "上电自检 30 秒，RUN 绿灯常亮为正常"));
+                "抽奖规则说明", List.of(
+                        "领奖金额阈值 200 元：小额由主管一签，大额需主管与财务会签",
+                        "同一平台+同一活动重复登记或重复参与由规则引擎拦截并落命中日志",
+                        "中奖状态 won 的条目可发起领奖审批，流程终态回调更新结果备注",
+                        "演示链接与主办方均为虚构示例，详见 example.com 演示入口"));
         saveJob(quick.getId(), "INDEXED", 100, 1, 24, 24, 0, 32, 60, "",
                 simpleTrace(now.minusSeconds(800), 18600L, 24, "文本层覆盖率 0.978，未触发 OCR"),
                 now.minusSeconds(800), now.minusSeconds(800).plusSeconds(19), 18600L);
 
-        // 3) 固件升级说明（已索引，internal）
+        // 3) 员工手册与任务规范（业务化：来源 module-executive）
         KnowledgeDocument firmware = saveDocument(
-                "X200 固件升级与回滚说明", "md", "firmware-upgrade-guide.md",
-                1468006L, 18, sha("demo-firmware-upgrade-guide"), "INDEXED", 54, 6, 48,
-                12400L, "internal", 0.995, 0.001, false, 0, null, "", now.minusSeconds(700));
+                "员工手册与任务规范", "md", "employee-task-handbook.md",
+                1468006L, 18, sha("demo-employee-task-handbook"), "INDEXED", 54, 6, 48,
+                12400L, "internal", 0.995, 0.001, false, 0, null, "", now.minusSeconds(700),
+                "module-executive", "employee", 1L, "");
         insertedChunks += insertSimpleChunks(firmware.getId(), 6, 48, 18,
-                "固件升级说明", List.of(
-                        "升级前导出配置备份并校验固件包 SHA-256",
-                        "通过 Web 维护页上传升级包，等待双分区校验完成",
-                        "升级后自动重启，若 90 秒内未就绪则回滚至上一分区"));
+                "员工手册与任务规范", List.of(
+                        "员工任务状态包含 working / pending / blocked / done 四类",
+                        "任务超时 60 分钟未完成由规则判定触发催办并更新催办标记",
+                        "超时催办记录写入流程任务与集成事件，支持按员工追溯"));
         saveJob(firmware.getId(), "INDEXED", 100, 1, 18, 18, 0, 32, 60, "",
                 simpleTrace(now.minusSeconds(700), 12400L, 18, "Markdown 文本层直接解析"),
                 now.minusSeconds(700), now.minusSeconds(700).plusSeconds(12), 12400L);
 
-        // 4) 季度运维复盘（处理中 EMBEDDING 86%）
+        // 4) 面试准备资料与项目复盘（业务化：来源 module-executive，处理中 EMBEDDING 86%）
         KnowledgeDocument review = saveDocument(
-                "季度运维复盘与故障统计", "pdf", "quarterly-ops-review.pdf",
-                18874368L, 64, sha("demo-quarterly-ops-review"), "EMBEDDING", 190, 20, 170,
-                0L, "internal", 0.884, 0.032, true, 4, null, "", now.minusSeconds(60));
+                "面试准备资料与项目复盘", "pdf", "interview-prep-review.pdf",
+                18874368L, 64, sha("demo-interview-prep-review"), "EMBEDDING", 190, 20, 170,
+                0L, "internal", 0.884, 0.032, true, 4, null, "", now.minusSeconds(60),
+                "module-executive", "employee_task", 2L, "");
         insertedChunks += insertSimpleChunks(review.getId(), 20, 170, 55,
-                "季度运维复盘", List.of(
-                        "本季度共记录现场巡检 128 次，供电类问题占比最高",
-                        "建议为高湿机柜增加干燥剂并缩短端子紧固检查周期"));
+                "面试准备资料", List.of(
+                        "项目复盘重点：规则与代码解耦、流程状态机幂等与乐观锁设计",
+                        "业务联动覆盖知识库发布审批、抽奖金额阈值链与员工任务超时催办"));
         saveJob(review.getId(), "EMBEDDING", 86, 1, 64, 55, 4, 32, 60, "",
                 simpleTrace(now.minusSeconds(60), 54000L, 55, "批量向量化进行中，限流 60 批/分钟"),
                 now.minusSeconds(60), null, 54000L);
 
-        // 5) 旧版驱动兼容清单（失败可重试，质量门未通过 + OCR 超时）
+        // 5) 归档表单清单（失败可重试，质量门未通过 + OCR 超时）
         KnowledgeDocument legacy = saveDocument(
-                "旧版驱动兼容清单", "pdf", "legacy-driver-compat.pdf",
-                7340032L, 36, sha("demo-legacy-driver-compat"), "FAILED", 0, 0, 0,
+                "归档表单清单（历史版本）", "pdf", "legacy-form-checklist.pdf",
+                7340032L, 36, sha("demo-legacy-form-checklist"), "FAILED", 0, 0, 0,
                 0L, "public", 0.610, 0.184, true, 3, null,
                 "第 17 页文本层质量门未通过（覆盖率 0.31 / 乱码率 0.44），OCR 服务超时，支持单页断点重试",
-                now.minusSeconds(300));
+                now.minusSeconds(300), "module-executive", "", null, "");
         saveJob(legacy.getId(), "FAILED", 42, 1, 36, 15, 3, 32, 60,
                 "OCR_TIMEOUT_AT_PAGE_17: coverage=0.31 < 0.85, garbledRate=0.44 > 0.05, "
                         + "可调用 POST /api/knowledge/jobs/{id}/retry 从第 15 页断点续跑",
@@ -147,15 +151,16 @@ public class KnowledgeSeedService {
                         new KnowledgeDtos.StageTraceEntry("FAILED", 42, 15, "OCR 超时，保留断点 processedPages=15", TRACE_TIME.format(now.minusSeconds(293))))),
                 now.minusSeconds(300), now.minusSeconds(293), 7000L);
 
-        // 6) 受限成本测算表（restricted，用于验证权限前置过滤）
+        // 6) 受限薪酬测算表（restricted，用于验证权限前置过滤与敏感文档规则拦截）
         KnowledgeDocument restricted = saveDocument(
-                "受限成本测算表（内部）", "pdf", "restricted-cost-model.pdf",
-                2202009L, 12, sha("demo-restricted-cost-model"), "INDEXED", 30, 4, 26,
-                8200L, "restricted", 0.991, 0.002, false, 0, null, "", now.minusSeconds(500));
+                "受限薪酬测算表（敏感文档）", "pdf", "restricted-compensation-model.pdf",
+                2202009L, 12, sha("demo-restricted-compensation-model"), "INDEXED", 30, 4, 26,
+                8200L, "restricted", 0.991, 0.002, false, 0, null, "", now.minusSeconds(500),
+                "module-executive", "employee", 3L, "");
         insertedChunks += insertSimpleChunks(restricted.getId(), 4, 26, 12,
-                "受限成本测算表", List.of(
-                        "受限权限文档：仅 restricted 作用域可检索，public 检索在打分前被排除",
-                        "本表用于演示权限前置过滤 pre-filter"));
+                "受限薪酬测算表", List.of(
+                        "敏感文档：仅 restricted 作用域可检索，public 检索被规则引擎拦截并落命中日志",
+                        "本表用于演示权限前置过滤 pre-filter 与敏感文档规则拦截联动"));
         saveJob(restricted.getId(), "INDEXED", 100, 1, 12, 12, 0, 32, 60, "",
                 simpleTrace(now.minusSeconds(500), 8200L, 12, "受限权限文档完成索引"),
                 now.minusSeconds(500), now.minusSeconds(500).plusSeconds(8), 8200L);
@@ -170,7 +175,8 @@ public class KnowledgeSeedService {
             String title, String docType, String fileName, long fileSizeBytes, int pageCount,
             String fileHash, String status, int chunkCount, int parentCount, int childCount,
             long durationMs, String scope, double coverage, double garbledRate,
-            boolean ocrTriggered, int ocrPages, Long duplicateOfId, String note, LocalDateTime createdAt) {
+            boolean ocrTriggered, int ocrPages, Long duplicateOfId, String note, LocalDateTime createdAt,
+            String sourceModule, String businessRefType, Long businessRefId, String reviewNote) {
         KnowledgeDocument doc = new KnowledgeDocument();
         doc.setTitle(title);
         doc.setDocType(docType);
@@ -190,6 +196,10 @@ public class KnowledgeSeedService {
         doc.setOcrPages(ocrPages);
         doc.setDuplicateOfId(duplicateOfId);
         doc.setDuplicateRejectionNote(note);
+        doc.setSourceModule(sourceModule == null ? "" : sourceModule);
+        doc.setBusinessRefType(businessRefType == null ? "" : businessRefType);
+        doc.setBusinessRefId(businessRefId);
+        doc.setReviewNote(reviewNote == null ? "" : reviewNote);
         doc.setCreatedAt(createdAt);
         return documentRepository.save(doc);
     }

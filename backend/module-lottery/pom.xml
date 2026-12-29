@@ -18,5 +18,9 @@
       <groupId>com.xiaole.workbench</groupId>
       <artifactId>workbench-common</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-module-ruleflow</artifactId>
+    </dependency>
   </dependencies>
 </project>
