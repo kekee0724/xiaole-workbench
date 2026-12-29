@@ -1,6 +1,6 @@
 # xiaole-workbench 个人效率工作台
 
-把日常使用的多个效率看板整合到同一个工程里。当前 **原 18 面板已开源 2 个 + 额外新增知识库 RAG 模块**：知识库 RAG 为面试需求额外新增，不在原 18 面板顺序表内，也不占每日一个模块名额（明日向量看板照常）。这是个人效率工作台演示项目，不是生产系统，不含登录鉴权与多租户；本地 docker-compose 一键起（MySQL 8 + 后端 + 前端），为空密码演示配置，请勿直接暴露到公网，公网演示部署见下方「在线演示」与 deploy/（只读、独立强密码）。
+把日常使用的多个效率看板整合到同一个工程里。当前 **原 18 面板已开源 2 个 + 额外新增知识库 RAG、规则流程两个模块**：两个额外模块均不在原 18 面板顺序表内，也不占每日一个模块名额（原 18 模块顺序表与进度口径不变）。这是个人效率工作台演示项目，不是生产系统，不含登录鉴权与多租户；本地 docker-compose 一键起（MySQL 8 + 后端 + 前端），为空密码演示配置，请勿直接暴露到公网，公网演示部署见下方「在线演示」与 deploy/（只读、独立强密码）。
 
 前端应用壳提供菜单/tab 切换模块，路由形如 `#/executive`；后端采用 Maven 多模块，业务表按模块前缀分表（一库分表），便于后续模块独立演进。
 
@@ -17,8 +17,9 @@ https://workbench.0520888.xyz
 | 1 | 总裁看板 | `backend/module-executive`、`frontend/src/pages/executive` | 已上线 | 2026-12-28 |
 | 2 | 抽奖看板 | `backend/module-lottery`、`frontend/src/pages/lottery` | 已上线 | 2026-12-29 |
 | 额外 | 知识库 RAG | `backend/module-knowledge`、`frontend/src/pages/knowledge` | 已上线 | 2026-12-29 |
+| 额外 | 规则流程 | `backend/module-ruleflow`、`frontend/src/pages/ruleflow` | 已上线 | 2026-12-29 |
 
-计数口径：原 18 面板按顺序已开源 **2/18**（总裁看板、抽奖看板）；上表第 3 行「知识库 RAG」为额外新增模块，不在原 18 面板顺序表内、不占每日一个模块名额。后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查、向量看板。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
+计数口径：原 18 面板按顺序已开源 **2/18**（总裁看板、抽奖看板）；上表「知识库 RAG」「规则流程」两行为额外新增模块，不在原 18 面板顺序表内、不占每日一个模块名额，单独列示，不写作 4/18。后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查、向量看板。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
 
 ## 技术栈
 
@@ -187,6 +188,137 @@ flowchart TD
 
 核心表：`knowledge_documents`（`file_hash` 唯一、`access_scope`、`text_layer_coverage`、`garbled_rate`、`ocr_pages`）、`knowledge_chunks`（`parent_chunk_id`、`chunk_level`、`page_start/end`、`token_count`、`content_hash` 联合唯一、`embedding_json`）、`ingestion_jobs`（`stage`、`progress_percent`、`processed_pages`、`stage_trace` JSON）。建表 SQL 位于 `backend/app/src/main/resources/db/schema.sql`。
 
+## 规则引擎与流程引擎（额外新增，不占每日名额）
+
+本模块为额外新增，不属于原 18 面板顺序表，也不占每日一个模块名额。后端位于 `backend/module-ruleflow`（包 `com.xiaole.workbench.ruleflow`），前端位于 `frontend/src/pages/ruleflow`，菜单项「规则流程」在 `frontend/src/modules.ts` 注册。它并非孤立演示：规则命中可触发流程，流程终态回调更新知识库、抽奖、总裁看板的业务状态，两个方向都有真实代码路径与演示记录。
+
+### 规则引擎与流程引擎的区别
+
+**规则引擎回答「这件事该怎么判」，流程引擎回答「这件事走到哪一步了」**：规则做无状态的判断，流程做有状态的推进。两者是「分工 + 组合」，不是二选一；组合的典型例子是报销金额由规则判定，再决定审批链长度（小额主管一签，大额增加总监节点）。本项目使用「可配置判断 / 可追踪流转」描述能力，不宣称智能决策或全自动流转。
+
+| 维度 | 规则引擎 | 流程引擎 |
+| --- | --- | --- |
+| 本质 | 条件表达式 + 动作的决策表（判断「该怎么判」） | 节点状态机 + 任务分配（推进「走到哪一步」） |
+| 状态 | 无状态：同一组输入与同一版本得出同一结论 | 有状态：实例、任务、当前节点与历史随审批推进而变更 |
+| 时间 | 一次求值即结束，关注版本生效时间与执行时间 | 跨分钟/天持续存在，关注截止时间、催办与超时 |
+| 典型输入 | 业务字段快照（如 `prizeValue`、`overdueMinutes`、`requestedScope`） | 流程定义、流程变量、处理人动作（通过/驳回/转办/催办） |
+| 典型输出 | 命中规则、逐条条件解释、动作（TAG/ROUTE/INTERCEPT/BONUS） | 当前节点、待办任务、实例终态与完整审批历史 |
+| 失败处理 | 条件未命中不报错，按冲突策略取首个命中或叠加全部命中并落解释日志 | 幂等键拦截重复提交、乐观锁返回 409、驳回退回发起人/上一节点并留痕 |
+| 例子 | 领奖金额 ≥ 200 元 → `ROUTE(approvalChain=large)`；同一平台+同一活动重复参与 → `INTERCEPT` | 大额领奖：主管 + 财务会签（全部通过才流转）→ 终态回调更新抽奖结果备注 |
+
+### 架构图
+
+```mermaid
+flowchart LR
+    subgraph Biz[既有业务面板]
+        KB[module-knowledge<br/>文档发布/检索]
+        LOT[module-lottery<br/>领奖/重复参与]
+        EXEC[module-executive<br/>任务超时催办]
+    end
+    subgraph RF[module-ruleflow]
+        RE[规则引擎<br/>决策表 + AND/OR 条件<br/>版本发布/回滚 + 可解释日志]
+        WF[流程引擎<br/>状态机/会签或签/驳回/转办<br/>幂等 + 乐观锁 + 超时催办]
+        EV[(ruleflow_integration_events<br/>联动事件留痕)]
+        CB[BusinessCallback<br/>同进程回调 SPI]
+    end
+    KB -->|发布门控/敏感判定| RE
+    LOT -->|金额阈值/重复拦截| RE
+    EXEC -->|超时判定| RE
+    RE -->|ROUTE 决定审批链| WF
+    WF --> EV
+    EV --> CB
+    CB -->|PUBLISHED / REJECTED| KB
+    CB -->|领奖结果备注| LOT
+    CB -->|催办次数与时间| EXEC
+```
+
+### 关键设计（机制 + 边界 + 怎么验证）
+
+1. **规则与代码解耦热更新，版本钉住在途请求**：规则条件与动作存 `rule_versions.conditions_json / actions_json`，改版生成新版本，`publish` / `rollback` 只切换 `ACTIVE` 指针，历史版本与 `rule_execution_logs` 永久保留。单次 `evaluate` 在开始时读取一次 ACTIVE 版本快照，同一次请求内版本钉住，热更新只影响后续请求。边界：不支持表达式脚本或动态类加载，仅支持内置运算符（`EQ/NE/GT/GTE/LT/LTE/IN/CONTAINS/NOT_EMPTY`）与四类动作。**验证**：`POST /api/ruleflow/rules/lottery_claim_threshold/evaluate` 对 `prizeValue=320` 在 v1 命中 `large`；`publish` v2（阈值 500）后同一样本未命中；`rollback` v1 后恢复 `large`。
+2. **版本灰度 + 影子评估（实现边界如实说明）**：本模块实现的是 DRAFT/ACTIVE/ARCHIVED 版本管理与显式发布/回滚，**未实现**按流量百分比灰度、按用户分桶灰度与影子评估（shadow evaluation），不把「可发布可回滚」冒充灰度能力。后续可在 `RuleEngineService.evaluate` 的 ACTIVE 版本选择处按百分比或标签分流，并对影子版本只落日志不采用动作。**验证**：`GET /api/ruleflow/rules/lottery_claim_threshold` 可见 `v1(ACTIVE)` 与 `v2(DRAFT)` 并存；发布/回滚接口返回目标版本状态。
+3. **幂等重复提交不重复推进**：`workflow_tasks.idempotency_key` 与 `workflow_task_history.idempotency_key` 落库；同一幂等键重复请求直接返回 `idempotentHit=true` 与首次结果，任务已非 `PENDING` 时也返回明确结果，不二次流转。**验证**：同一 `idempotencyKey` 连续两次 `POST /api/ruleflow/tasks/{id}/approve`，第一次 `idempotentHit=false`，第二次 `true`，审批历史中该键仅 1 条。
+4. **乐观锁防并发覆盖**：`workflow_instances` 与 `workflow_tasks` 均带 `@Version version`，任务动作可传 `expectedVersion`；并发审批只有一个成功，另一个返回 HTTP 409「乐观锁冲突」并给出中文提示。**验证**：两个并发 `approve` 请求使用同一 `expectedVersion`，实际返回 `200 / 409` 各一次。
+5. **超时扫描到期升级（分钟级精度，自动通过默认关闭）**：节点可配 `timeoutMinutes`，到期未完成任务经手动触发 `POST /api/ruleflow/instances/scan-timeouts`（或外部定时调度按分钟级调用）记录 `reminder_count + 1`、`last_reminded_at` 与 `REMIND` 历史；**不承诺秒级精度，超时不自动通过**。**验证**：将隔离库任务 `due_at` 置为过去 10 分钟后调用扫描接口，返回 `remindedTasks >= 1`，任务催办次数与时间非空。
+
+### 与 Drools / Flowable 的取舍
+
+先承认成熟方案的优势：**Drools** 提供 Rete 算法、DRL 规则语言与 DMN 决策模型，适合复杂规则推理与大量规则冲突求解；**Flowable** 提供 BPMN 2.0 标准建模、异步执行器、历史库与集群能力，适合跨系统长流程与图形化流程治理。本模块自研轻量版换来的是：依赖少（仅复用现有 Spring Data JPA / MySQL，不引入独立引擎与表空间）、与业务表同库同事务、源码可读易改；放弃的是：复杂推理链（无 Rete / DRL / DMN）、**不兼容 BPMN**、无内置集群调度与图形化建模器。
+
+适用边界（**建议写法，非压测实测结论；本模块未做压测，不提供性能数字**）：规则数量在数百级、并发在千级以内、单流程节点数十个的演示与个人工作台场景够用；规则规模或跨系统编排复杂度上升时，应迁至 Drools / Flowable。迁移路径：控制器与 `RuleEngineService` / `WorkflowService` 作为接口隔离层，业务模块只依赖这两个 service 与 `BusinessCallback`，换引擎时替换实现、保留业务调用与联动事件表，不重写业务代码。
+
+### 接口表
+
+统一返回 `common.ApiResponse` 的 `{ok, message, data}`（总裁看板员工列表沿用既有 `{employees}` 契约）。规则流程模块 26 个接口 + 业务模块联动 3 个接口，共 **29 个**。
+
+| 方法与路径 | 说明 | `data` 关键字段 |
+| --- | --- | --- |
+| `GET /api/ruleflow/rules` | 规则列表（含全部版本） | `RuleDto[]` |
+| `GET /api/ruleflow/rules/{code}` | 单条规则详情 | `RuleDto` |
+| `POST /api/ruleflow/rules` | 创建规则及 v1（可指定 `publish`） | `RuleDto` |
+| `PUT /api/ruleflow/rules/{code}` | 更新规则元信息/启停/冲突策略 | `RuleDto` |
+| `DELETE /api/ruleflow/rules/{code}` | 删除规则及其全部版本 | `{deleted, code}` |
+| `POST /api/ruleflow/rules/{code}/versions` | 改版生成新版本（DRAFT 或同步发布） | `RuleVersionDto` |
+| `POST /api/ruleflow/rules/{code}/publish` | 发布指定版本为 ACTIVE | `RuleVersionDto` |
+| `POST /api/ruleflow/rules/{code}/rollback` | 回滚到历史版本 | `RuleVersionDto` |
+| `POST /api/ruleflow/rules/evaluate` | 执行全部或指定规则（逐项解释并落日志） | `{outcomes, actions, decision, logIds}` |
+| `POST /api/ruleflow/rules/{code}/evaluate` | 执行指定规则（试运行） | 同上 |
+| `GET /api/ruleflow/logs` | 命中日志查询（`ruleCode`/`businessType`/`businessId`/`limit`） | `LogDto[]`（含逐条件解释） |
+| `GET /api/ruleflow/workflows` | 流程定义列表（含节点链） | `WorkflowDefinitionDto[]` |
+| `POST /api/ruleflow/workflows` | 新建/更新流程定义 | `WorkflowDefinitionDto` |
+| `GET /api/ruleflow/instances` | 流程实例列表（可按状态/业务筛选） | `InstanceDto[]` |
+| `POST /api/ruleflow/instances` | 发起流程实例（带流程变量） | `InstanceDto` |
+| `GET /api/ruleflow/instances/{id}` | 实例详情（任务 + 历史 + 联动事件） | `{instance, tasks, history, events}` |
+| `GET /api/ruleflow/instances/{id}/history` | 完整审批历史 | `HistoryDto[]` |
+| `POST /api/ruleflow/instances/scan-timeouts` | 超时扫描催办（不自动通过） | `{remindedTasks, tasks, message}` |
+| `GET /api/ruleflow/tasks` | 待办/已办任务查询（`status`/`assignee`） | `TaskDto[]` |
+| `POST /api/ruleflow/tasks/{id}/approve` | 通过（幂等键 + 乐观锁 + 会签/或签） | `ApproveResult` |
+| `POST /api/ruleflow/tasks/{id}/reject` | 驳回退回（发起人/上一节点） | `ApproveResult` |
+| `POST /api/ruleflow/tasks/{id}/transfer` | 转办（换处理人并留痕） | `TaskDto` |
+| `POST /api/ruleflow/tasks/{id}/remind` | 手动催办单条任务 | `TaskDto` |
+| `GET /api/ruleflow/integrations/events` | 跨模块联动事件查询 | `EventDto[]` |
+| `POST /api/ruleflow/seed` | 规则流程幂等 seed | `{seeded, idempotent, rules, workflows}` |
+| `GET /api/ruleflow/overview` | 页面总览统计与联动摘要 | `OverviewDto` |
+| `POST /api/knowledge/documents/{id}/submit-review` | 联动：INDEXED 文档发起发布审批 | `{documentId, instanceId, eventId, status}` |
+| `POST /api/lotteries/{id}/claim` | 联动：中奖条目按金额阈值发起领奖审批 | `{entryId, approvalChain, definitionCode, instanceId}` |
+| `POST /api/employees/{name}/check-overdue` | 联动：员工任务超时判定并触发催办 | `{ruleMatched, overdueMinutes, instanceId, eventId}` |
+
+### 业务结合点表
+
+跨模块调用采用同进程 Service 接口 + `ruleflow_integration_events` 事件表 + `BusinessCallback` SPI 双向联动（代码注释已标明：生产环境可把 `IntegrationEvent` 写入消息队列，由消费者执行同样回调）。
+
+| 业务场景 | 触发规则 | 流程 | 回调更新 |
+| --- | --- | --- | --- |
+| 知识库发布审批 | `knowledge_publish_gate`（restricted 不得发至 public） | `knowledge_publish`：INDEXED → 审核 → 发布 | 通过置 `PUBLISHED`，驳回置 `REJECTED` 并写 `review_note`；演示含走完与被驳回各一条 |
+| 抽奖领奖金额阈值 | `lottery_claim_threshold`（v1：`prizeValue >= 200` → `large`） | 小额 `lottery_claim_small` 主管一签；大额 `lottery_claim_large` 主管+财务会签 | 通过/驳回更新 `lottery_entries.result_note`；改规则阈值即改审批链 |
+| 重复参与拦截 | `lottery_duplicate_entry`（`duplicateCount >= 1` 且 `platform` 非空 → `INTERCEPT`） | 不发起流程，直接拦截 | 接口返回「规则拦截：重复参与拦截」，落命中日志与 `INTERCEPTED` 事件 |
+| 总裁任务超时催办 | `executive_task_overdue`（`overdueMinutes >= 60` 且 `status != done` → `TAG + ROUTE(REMIND)`） | `executive_overdue_remind` + 超时扫描催办 | 更新员工 `reminder_count` / `reminded_at`，留 `REMIND` 历史与 `CALLBACK_OK` 事件 |
+| 敏感文档检索拦截 | `knowledge_sensitive_access`（`documentAccessScope=restricted` 且 `requestedScope != restricted` → `INTERCEPT`） | 不进入审批流，打分前过滤 | `public` 检索不到敏感文档且落命中日志；`restricted` 可见 |
+
+### RAG 与业务结合点表
+
+| 结合点 | 实现方式 | 演示证据 |
+| --- | --- | --- |
+| 文档来源业务化 | `knowledge_documents` 新增 `source_module / business_ref_type / business_ref_id / review_note`；演示文档标注「抽奖规则说明与领奖流程」`module-lottery`、`员工手册与任务规范` / `受限薪酬测算表` `module-executive`；100MB 大 PDF 基准文档保留原口径与评测集 | 知识库文档列表显示来源模块与关联业务 ID |
+| 引用跳回业务记录 | `SearchHitDto` 增加 `sourceModule / businessRefType / businessRefId / targetModuleRoute`，`citation` 附 `业务引用[类型#ID · 页码]`；前端引用可点击跳 `#/lottery`、`#/executive` | 检索「抽奖领奖金额阈值」返回 `lottery_entry#4`、P.19、`#/lottery` |
+| 发布审批 | `INDEXED` 文档经规则门控发起 `knowledge_publish`，终态回调更新 `PUBLISHED` / `REJECTED`；检索白名单同步包含 `PUBLISHED` | `CALLBACK_OK` / `CALLBACK_REJECTED` 事件与文档状态对应 |
+| 敏感拦截 | 权限前置过滤后再由 `knowledge_sensitive_access` 规则逐文档判定，命中则打分前移除并落日志 | `public` 查询结果排除敏感文档且 `permissionFilter.ruleInterceptedDocuments >= 1` |
+
+### 演示数据说明
+
+规则流程 seed 幂等（空表灌入，重复调用返回 `seeded=false, idempotent=true`）：11 条规则定义（风控规则组含黑名单拦截/大额转人工/频次限制/设备风险/可信快速通过/默认，抽奖阈值 v1 ACTIVE + v2 DRAFT、重复参与拦截、敏感文档权限、发布门控、超时判定）、6 个流程定义（报销流金额决定是否加总监节点、请假流天数决定是否加 HR 节点、知识库发布、小额/大额领奖、超时催办）、命中日志与已完成/进行中/被驳回流转样例。演示单均标注 `scenario`，人名使用 `demo-employee-01` / `demo-reviewer-01` 等虚构标签，链接为 `example.com`，日期相对启动时间，不含真实个人信息或凭证。
+
+### 截图（真实 MySQL + 后端 + 前端 REST 渲染）
+
+桌面 1440×900：
+
+![规则流程桌面截图](docs/screenshots/ruleflow-desktop.png)
+
+移动 390×844：
+
+![规则流程移动截图](docs/screenshots/ruleflow-mobile.png)
+
+两张截图由无头 Chrome 通过 CDP 锁定视口，访问本地前端 `#/ruleflow`、经 Vite 代理真实调用 Spring Boot `/api/ruleflow/*`（连隔离 MySQL 演示库）后截取，可见规则决策表、节点状态着色的流程流转图与业务联动样例区。知识库页面因新增来源模块标注、引用跳转与敏感拦截提示，已同步更新 `docs/screenshots/knowledge-desktop.png` 与 `knowledge-mobile.png`。
+
 ## 本地运行
 
 ### 1. 启动 MySQL 8
@@ -203,7 +335,7 @@ docker compose up -d mysql
 CREATE DATABASE IF NOT EXISTS xiaole_workbench DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据），若 `lottery_entries` 为空则由 `LotteryService` 生成 9 条相对日期的演示抽奖（幂等，不覆盖已有数据），若 `knowledge_documents` 为空则由 `KnowledgeSeedService` 灌入 6 份虚构文档 / 3542 条父子 chunk / 7 条任务（幂等；`POST /api/knowledge/seed` 重复调用不重复造数据）。
+后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据），若 `lottery_entries` 为空则由 `LotteryService` 生成 9 条相对日期的演示抽奖（幂等，不覆盖已有数据），若 `knowledge_documents` 为空则由 `KnowledgeSeedService` 灌入 6 份虚构文档 / 3542 条父子 chunk / 7 条任务（幂等；`POST /api/knowledge/seed` 重复调用不重复造数据），若 `rule_definitions` 为空则由 `RuleflowSeedService` 灌入 11 条规则 / 6 个流程定义与流转样例（幂等；`POST /api/ruleflow/seed` 重复调用不重复造数据），各业务模块再以真实 record 生成联动演示记录。
 
 ### 2. 启动后端
 
@@ -250,6 +382,7 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 │   ├── module-executive/           总裁看板模块（com.xiaole.workbench.executive）
 │   ├── module-lottery/             抽奖看板模块（com.xiaole.workbench.lottery）
 │   ├── module-knowledge/           知识库 RAG 模块（com.xiaole.workbench.knowledge）
+│   ├── module-ruleflow/            规则引擎与流程引擎模块（com.xiaole.workbench.ruleflow）
 │   └── app/                        唯一 Spring Boot 启动入口 + application.yml + db/{schema,seed}.sql
 ├── frontend/
 │   ├── src/App.tsx                 应用壳与菜单路由
@@ -257,14 +390,15 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 │   ├── src/theme.css               共用主题
 │   ├── src/pages/executive/        总裁看板页面与 REST 请求层
 │   ├── src/pages/lottery/          抽奖看板页面、REST 请求层与局部样式
-│   └── src/pages/knowledge/        知识库 RAG 页面、REST 请求层与局部样式
+│   ├── src/pages/knowledge/        知识库 RAG 页面、REST 请求层与局部样式
+│   └── src/pages/ruleflow/         规则流程页面、REST 请求层与局部样式
 ├── docs/screenshots/               桌面与移动真实截图
 └── docker-compose.yml              MySQL 8 一键启动
 ```
 
 ## 演示数据说明
 
-`backend/app/src/main/resources/db/seed.sql` 中的 15 名员工与任务文案均为虚构演示数据，不含真实个人信息、账号或凭证。抽奖看板的 9 条演示抽奖由 `LotteryService` 在空表时生成，主办方为「示例品牌A/示例科技/示例生活」等虚构名称，链接均为 `https://example.com/...`，奖品为耳机、图书、咖啡券等通用奖品，日期相对启动时间偏移；同样不含真实品牌活动、链接、账号或姓名。知识库 RAG 的 6 份文档、3542 条 chunk、7 条任务与 8 条评测样例由 `KnowledgeSeedService` 生成，产品型号「星桥智控 X200 工业网关」及安装/维护/规格参数全部虚构，不含真实姓名、手机号、邮箱、token 或公司信息。替换成自己的数据时可直接编辑 seed / 演示数据生成逻辑，或通过界面/REST 增删改。
+`backend/app/src/main/resources/db/seed.sql` 中的 15 名员工与任务文案均为虚构演示数据，不含真实个人信息、账号或凭证。抽奖看板的 9 条演示抽奖由 `LotteryService` 在空表时生成，主办方为「示例品牌A/示例科技/示例生活」等虚构名称，链接均为 `https://example.com/...`，奖品为耳机、图书、咖啡券等通用奖品，日期相对启动时间偏移；同样不含真实品牌活动、链接、账号或姓名。知识库 RAG 的 6 份文档、3542 条 chunk、7 条任务与 8 条评测样例由 `KnowledgeSeedService` 生成，产品型号「星桥智控 X200 工业网关」及安装/维护/规格参数全部虚构，不含真实姓名、手机号、邮箱、token 或公司信息；业务化来源文档（抽奖规则说明、员工手册与任务规范、面试准备资料与项目复盘、受限薪酬测算表）同样为虚构示例。规则流程模块的 11 条规则、6 个流程定义、命中日志与审批样例由 `RuleflowSeedService` 及各联动 seed 生成，处理人使用 `demo-employee-01` / `demo-reviewer-01` / `demo-finance-01` 等虚构标签，链接为 `example.com`，不含真实姓名、联系方式或凭证。替换成自己的数据时可直接编辑 seed / 演示数据生成逻辑，或通过界面/REST 增删改。
 
 ## 分支说明
 
