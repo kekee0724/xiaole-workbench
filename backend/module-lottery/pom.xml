@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.xiaole.workbench</groupId>
+    <artifactId>xiaole-workbench</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>workbench-module-lottery</artifactId>
+  <name>workbench-module-lottery</name>
+  <description>抽奖看板模块：X/微博官方抽奖记录与开奖结果（表 lottery_entries）</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>

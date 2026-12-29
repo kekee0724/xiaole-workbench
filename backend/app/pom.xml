@@ -23,6 +23,10 @@
       <artifactId>workbench-module-executive</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-module-lottery</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.mysql</groupId>
       <artifactId>mysql-connector-j</artifactId>
       <scope>runtime</scope>
