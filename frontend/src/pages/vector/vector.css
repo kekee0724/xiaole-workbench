@@ -1,0 +1,67 @@
+/* 向量看板局部样式：沿用工作台深色主题，仅作用于 .vector-board，不影响其他模块。 */
+.vector-board {
+  --vb-surface2: #0e1d33;
+  --vb-me-bg: #3a2f14;
+  --vb-me-strong: #f5b93f;
+  --vb-agent-bg: #10324a;
+  --vb-amber: #f5b93f;
+  --vb-amber-bg: #3a2f14;
+  --vb-green: #3ecf92;
+  --vb-red: #f87171;
+  --vb-red-bg: #3d2115;
+  --vb-accent-soft: #10324a;
+  --vb-on-accent: #04222e;
+  --vb-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.vector-board .num { font-variant-numeric: tabular-nums; }
+.vector-board .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.vector-board .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--vb-shadow);
+}
+
+.vector-board .primary-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  white-space: nowrap; flex-shrink: 0; border-radius: 999px;
+  background: var(--accent); color: var(--vb-on-accent);
+  padding: 0.5rem 1.1rem; font-size: 0.9375rem; font-weight: 600;
+  box-shadow: 0 4px 14px rgba(103, 232, 249, 0.2);
+  transition: background 0.15s, transform 0.1s;
+}
+.vector-board .primary-btn:hover { filter: brightness(1.08); }
+.vector-board .primary-btn:active { transform: scale(0.98); }
+.vector-board .primary-btn:disabled { opacity: 0.55; box-shadow: none; }
+
+.vector-board .chip {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 0.875rem;
+  background: var(--surface); border: 1px solid var(--border); color: var(--dim);
+  white-space: nowrap;
+}
+.vector-board .chip.active {
+  background: var(--vb-accent-soft); border-color: var(--accent);
+  color: var(--accent); font-weight: 600;
+}
+
+.vector-board .field {
+  width: 100%; border: 1px solid var(--border); border-radius: 0.65rem;
+  background: var(--surface); color: var(--text);
+  padding: 0.5rem 0.75rem; font-size: 0.9375rem; outline: none;
+}
+.vector-board .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--vb-accent-soft); }
+
+.vector-board .score-track {
+  height: 6px; border-radius: 999px; background: var(--vb-surface2); overflow: hidden;
+}
+.vector-board .score-fill {
+  height: 100%; border-radius: 999px; background: var(--vb-green);
+}
+.vector-board mark { background: var(--vb-amber-bg); color: var(--vb-amber); border-radius: 2px; padding: 0 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vector-board .primary-btn { transition: none; }
+}
