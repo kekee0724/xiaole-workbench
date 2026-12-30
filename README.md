@@ -1,6 +1,6 @@
 # xiaole-workbench 个人效率工作台
 
-把日常使用的多个效率看板整合到同一个工程里。当前 **原 18 面板已开源 2 个 + 额外新增知识库 RAG、规则流程两个模块**：两个额外模块均不在原 18 面板顺序表内，也不占每日一个模块名额（原 18 模块顺序表与进度口径不变）。这是个人效率工作台演示项目，不是生产系统，不含登录鉴权与多租户；本地 docker-compose 一键起（MySQL 8 + 后端 + 前端），为空密码演示配置，请勿直接暴露到公网，公网演示部署见下方「在线演示」与 deploy/（只读、独立强密码）。
+把日常使用的多个效率看板整合到同一个工程里。当前 **原 18 面板已开源 3 个 + 额外新增知识库 RAG、规则流程两个模块**：两个额外模块均不在原 18 面板顺序表内，也不占每日一个模块名额（原 18 模块顺序表与进度口径不变）。这是个人效率工作台演示项目，不是生产系统，不含登录鉴权与多租户；本地 docker-compose 一键起（MySQL 8 + 后端 + 前端），为空密码演示配置，请勿直接暴露到公网，公网演示部署见下方「在线演示」与 deploy/（只读、独立强密码）。
 
 前端应用壳提供菜单/tab 切换模块，路由形如 `#/executive`；后端采用 Maven 多模块，业务表按模块前缀分表（一库分表），便于后续模块独立演进。
 
@@ -16,10 +16,11 @@ https://workbench.0520888.xyz
 | --- | --- | --- | --- | --- |
 | 1 | 总裁看板 | `backend/module-executive`、`frontend/src/pages/executive` | 已上线 | 2026-12-28 |
 | 2 | 抽奖看板 | `backend/module-lottery`、`frontend/src/pages/lottery` | 已上线 | 2026-12-29 |
+| 3 | 向量看板 | `backend/module-vector`、`frontend/src/pages/vector` | 已上线 | 2026-12-30 |
 | 额外 | 知识库 RAG | `backend/module-knowledge`、`frontend/src/pages/knowledge` | 已上线 | 2026-12-29 |
 | 额外 | 规则流程 | `backend/module-ruleflow`、`frontend/src/pages/ruleflow` | 已上线 | 2026-12-29 |
 
-计数口径：原 18 面板按顺序已开源 **2/18**（总裁看板、抽奖看板）；上表「知识库 RAG」「规则流程」两行为额外新增模块，不在原 18 面板顺序表内、不占每日一个模块名额，单独列示，不写作 4/18。后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查、向量看板。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
+计数口径：原 18 面板按顺序已开源 **3/18**（总裁看板、抽奖看板、向量看板）；上表「知识库 RAG」「规则流程」两行为额外新增模块，不在原 18 面板顺序表内、不占每日一个模块名额，单独列示，不写作 5/18。后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
 
 ## 技术栈
 
@@ -84,6 +85,47 @@ https://workbench.0520888.xyz
 | `POST /api/lotteries/seed` | 仅空表时灌入 9 条虚构演示数据，不覆盖 | `{seeded,total}` |
 
 响应字段与移植源 `lotteryShape` 一致（camelCase）：`id` / `platform` / `organizer` / `title` / `prize` / `prizeValue` / `url` / `requirements` / `status` / `starred` / `drawAt` / `deadlineAt` / `enteredAt` / `resultNote` / `notes` / `createdAt` / `updatedAt`。表 `lottery_entries` 建表 SQL 位于 `backend/app/src/main/resources/db/schema.sql`。
+
+## 模块 #3：向量看板
+
+把通用岗位沟通、检查记录与岗位 JD 作为文本语料入库，提供概览统计、向量检索（分数条 + 命中词高亮）、会话列表与对话查看、JD 展示/编辑、粘贴导入、删除记录、高频词与库状态。后端位于 `backend/module-vector`（包 `com.xiaole.workbench.vector`），前端位于 `frontend/src/pages/vector`，菜单项「向量看板」在 `frontend/src/modules.ts` 注册，默认模块仍为总裁看板。
+
+### TF-IDF 算法、入库脱敏与去重
+
+- **分词**：中文按单字 / bigram / trigram 展开，英文与数字按 `[a-z][a-z0-9+#.\-]{1,}|[0-9]+k?` 切词，词长上限 64；与移植源 `server/src/actions.ts` 口径一致。
+- **权重**：`tf = 1 + log(c)`，`idf = log((n + 1) / (df + 0.5)) + 1`；全量 `rebuild` 写回 `vector_terms` 与 `vector_postings`（L2 归一化），检索用余弦相似度打分并保留 3 位小数；空 query 返回最近记录且 `score = 0`。
+- **去重**：去重键 `会话|时间|发送方|正文` 经 **cyrb53** 双路哈希写入 `vector_docs.hash`（唯一索引）；重复入库不新增记录，仅补齐新带入的 JD。
+- **入库脱敏（功能亮点）**：入库前按正则依次打码身份证 `[身份证已打码]`、手机号 `[手机号已打码]`、邮箱 `[邮箱已打码]`、12 位以上长号码 `[长号码已打码]`；JD 与粘贴导入同样走脱敏。
+- **演示数据与边界**：`POST /api/vector/seed` 仅空表灌入 26 条全虚构演示数据（示例科技 / 示例云服 / 示例数据、演示联系人A/B/C、Java后端/全栈开发/前端开发/数据工程、杭州/深圳/广州、15k/16k/18k/20k，覆盖 `them/me/system/log` 四种发送方，日期相对启动时间偏移）；与既有模块一致，启动时空表自动灌入，**不再移植源版 `requestSync`**（不读取任何本地私人文件、不派发 agent），`syncRequestedAt` 恒为 `null`。
+- **局限（如实说明）**：这是**稀疏字 n-gram TF-IDF 向量**，不是语义 embedding，不调用外部模型接口；召回依赖字面词形重合，无法理解同义改写或跨语言语义，也不适合超大规模语料的全量 `rebuild`。
+
+### 截图（真实 MySQL + 后端 + 前端 REST 渲染）
+
+桌面 1440×900（检索「慢 SQL」命中 2 条，含分数条、高亮与库状态统计）：
+
+![向量看板桌面截图](docs/screenshots/vector-desktop.png)
+
+移动 390×844（会话列表、虚构岗位 JD 与演示对话）：
+
+![向量看板移动截图](docs/screenshots/vector-mobile.png)
+
+两张截图由无头 Chrome 通过 CDP 锁定视口，访问本地前端 `#/vector`、经 Vite 代理真实调用 Spring Boot `/api/vector/*`（连隔离 MySQL 演示库）后截取，展示 `vector_docs` 中 26 条演示记录、4 个会话、3 家公司与 1152 词，与 `GET /api/vector/overview` 一致。
+
+### REST 接口
+
+统一使用 `common.ApiResponse` 包装（`{ok,message,data}`），参数错误返回 400 与明确信息；响应字段 camelCase 与移植源一致。
+
+| 方法与路径 | 说明 | `data` 返回 |
+| --- | --- | --- |
+| `GET /api/vector/overview` | 全量概览：条数/会话/公司/词表/时间范围/来源/发送方/高频词/最近记录/入库时间 | `{total,conversations,companies,vocab,chatCount,logCount,tsFrom,tsTo,sources,senders,companyList,conversationList,topTerms,recent,lastIngestAt,syncRequestedAt}` |
+| `GET /api/vector/search?query=&company=&sender=&since=&conversationId=&limit=20` | TF-IDF 余弦检索，`query` 为空返回最近记录 `score=0`，支持公司/发送方/起始日期/会话过滤 | `{results:[{score,doc}],queryTerms,matchedTerms}` |
+| `POST /api/vector/docs` | 批量入库 `{docs:[...≤500],sourceLabel}`，脱敏 + cyrb53 去重 + 重建索引（重复仅补 JD） | `{added,total,vocab}` |
+| `POST /api/vector/import-text` | 粘贴导入 `{text,sourceLabel}`，自动识别 JSON / JSONL / 纯文本逐行 | `{added,total,vocab,parsed}` |
+| `PUT /api/vector/conversations/{conversationId}/jd` | 补录/修改该会话全部消息的 `{jd}`，空串清除 | `{updated}` |
+| `DELETE /api/vector/docs/{id}` | 删除一条记录并重建索引 | `{total,vocab}` |
+| `POST /api/vector/seed` | 仅空表灌入 26 条虚构演示数据，重复调用 `seeded=0` | `{seeded,total,vocab}` |
+
+字段长度与移植源 `docInputSchema` 一致：`text` 1..20000、`jd` ≤20000、`source` ≤200、`conversation_id` ≤300、`company`/`contact` ≤200、`job_title` ≤300、`city`/`salary` ≤100、`sender` ≤30、`ts` ≤40、`query` ≤200、`limit` 1..200。四张表 `vector_docs` / `vector_terms` / `vector_postings` / `vector_meta` 建表 SQL 位于 `backend/app/src/main/resources/db/schema.sql`，Hibernate `ddl-auto: validate` 校验通过。
 
 ## 重点模块：知识库 RAG 与 100MB 大 PDF 处理（额外新增，不占每日名额）
 
@@ -335,7 +377,7 @@ docker compose up -d mysql
 CREATE DATABASE IF NOT EXISTS xiaole_workbench DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据），若 `lottery_entries` 为空则由 `LotteryService` 生成 9 条相对日期的演示抽奖（幂等，不覆盖已有数据），若 `knowledge_documents` 为空则由 `KnowledgeSeedService` 灌入 6 份虚构文档 / 3542 条父子 chunk / 7 条任务（幂等；`POST /api/knowledge/seed` 重复调用不重复造数据），若 `rule_definitions` 为空则由 `RuleflowSeedService` 灌入 11 条规则 / 6 个流程定义与流转样例（幂等；`POST /api/ruleflow/seed` 重复调用不重复造数据），各业务模块再以真实 record 生成联动演示记录。
+后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据），若 `lottery_entries` 为空则由 `LotteryService` 生成 9 条相对日期的演示抽奖（幂等，不覆盖已有数据），若 `knowledge_documents` 为空则由 `KnowledgeSeedService` 灌入 6 份虚构文档 / 3542 条父子 chunk / 7 条任务（幂等；`POST /api/knowledge/seed` 重复调用不重复造数据），若 `rule_definitions` 为空则由 `RuleflowSeedService` 灌入 11 条规则 / 6 个流程定义与流转样例（幂等；`POST /api/ruleflow/seed` 重复调用不重复造数据），若 `vector_docs` 为空则由 `VectorSeedService` 灌入 26 条全虚构演示记录与 TF-IDF 索引（幂等；`POST /api/vector/seed` 重复调用不重复造数据，不读本地私人文件），各业务模块再以真实 record 生成联动演示记录。
 
 ### 2. 启动后端
 
@@ -383,6 +425,7 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 │   ├── module-lottery/             抽奖看板模块（com.xiaole.workbench.lottery）
 │   ├── module-knowledge/           知识库 RAG 模块（com.xiaole.workbench.knowledge）
 │   ├── module-ruleflow/            规则引擎与流程引擎模块（com.xiaole.workbench.ruleflow）
+│   ├── module-vector/              向量看板模块（com.xiaole.workbench.vector）
 │   └── app/                        唯一 Spring Boot 启动入口 + application.yml + db/{schema,seed}.sql
 ├── frontend/
 │   ├── src/App.tsx                 应用壳与菜单路由
@@ -391,14 +434,15 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 │   ├── src/pages/executive/        总裁看板页面与 REST 请求层
 │   ├── src/pages/lottery/          抽奖看板页面、REST 请求层与局部样式
 │   ├── src/pages/knowledge/        知识库 RAG 页面、REST 请求层与局部样式
-│   └── src/pages/ruleflow/         规则流程页面、REST 请求层与局部样式
+│   ├── src/pages/ruleflow/         规则流程页面、REST 请求层与局部样式
+│   └── src/pages/vector/           向量看板页面、REST 请求层与局部样式
 ├── docs/screenshots/               桌面与移动真实截图
 └── docker-compose.yml              MySQL 8 一键启动
 ```
 
 ## 演示数据说明
 
-`backend/app/src/main/resources/db/seed.sql` 中的 15 名员工与任务文案均为虚构演示数据，不含真实个人信息、账号或凭证。抽奖看板的 9 条演示抽奖由 `LotteryService` 在空表时生成，主办方为「示例品牌A/示例科技/示例生活」等虚构名称，链接均为 `https://example.com/...`，奖品为耳机、图书、咖啡券等通用奖品，日期相对启动时间偏移；同样不含真实品牌活动、链接、账号或姓名。知识库 RAG 的 6 份文档、3542 条 chunk、7 条任务与 8 条评测样例由 `KnowledgeSeedService` 生成，产品型号「星桥智控 X200 工业网关」及安装/维护/规格参数全部虚构，不含真实姓名、手机号、邮箱、token 或公司信息；业务化来源文档（抽奖规则说明、员工手册与任务规范、面试准备资料与项目复盘、受限薪酬测算表）同样为虚构示例。规则流程模块的 11 条规则、6 个流程定义、命中日志与审批样例由 `RuleflowSeedService` 及各联动 seed 生成，处理人使用 `demo-employee-01` / `demo-reviewer-01` / `demo-finance-01` 等虚构标签，链接为 `example.com`，不含真实姓名、联系方式或凭证。替换成自己的数据时可直接编辑 seed / 演示数据生成逻辑，或通过界面/REST 增删改。
+`backend/app/src/main/resources/db/seed.sql` 中的 15 名员工与任务文案均为虚构演示数据，不含真实个人信息、账号或凭证。抽奖看板的 9 条演示抽奖由 `LotteryService` 在空表时生成，主办方为「示例品牌A/示例科技/示例生活」等虚构名称，链接均为 `https://example.com/...`，奖品为耳机、图书、咖啡券等通用奖品，日期相对启动时间偏移；同样不含真实品牌活动、链接、账号或姓名。知识库 RAG 的 6 份文档、3542 条 chunk、7 条任务与 8 条评测样例由 `KnowledgeSeedService` 生成，产品型号「星桥智控 X200 工业网关」及安装/维护/规格参数全部虚构，不含真实姓名、手机号、邮箱、token 或公司信息；业务化来源文档（抽奖规则说明、员工手册与任务规范、面试准备资料与项目复盘、受限薪酬测算表）同样为虚构示例。规则流程模块的 11 条规则、6 个流程定义、命中日志与审批样例由 `RuleflowSeedService` 及各联动 seed 生成，处理人使用 `demo-employee-01` / `demo-reviewer-01` / `demo-finance-01` 等虚构标签，链接为 `example.com`，不含真实姓名、联系方式或凭证。向量看板的 26 条演示记录由 `VectorSeedService` 生成，公司仅用「示例科技/示例云服/示例数据」、联系人仅用「演示联系人A/B/C」、岗位/城市/薪资为通用演示值、JD 为虚构文本、日期相对启动时间偏移，不含真实姓名、真实公司、真实链接、账号、手机号、邮箱或凭证。替换成自己的数据时可直接编辑 seed / 演示数据生成逻辑，或通过界面/REST 增删改。
 
 ## 分支说明
 
