@@ -7,7 +7,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 /**
  * xiaole-workbench 唯一 Spring Boot 启动入口。
- * 扫描整个 com.xiaole.workbench 包，聚合 common、module-executive、module-lottery 与各后续业务模块。
+ * 扫描整个 com.xiaole.workbench 包，聚合 common、module-executive、module-lottery、
+ * module-knowledge、module-ruleflow、module-vector 与各后续业务模块。
  */
 @SpringBootApplication(scanBasePackages = "com.xiaole.workbench")
 @EnableJpaRepositories(basePackages = "com.xiaole.workbench")

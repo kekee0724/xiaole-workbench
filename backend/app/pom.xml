@@ -35,6 +35,10 @@
       <artifactId>workbench-module-ruleflow</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-module-vector</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.mysql</groupId>
       <artifactId>mysql-connector-j</artifactId>
       <scope>runtime</scope>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.xiaole.workbench</groupId>
+    <artifactId>xiaole-workbench</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>workbench-module-vector</artifactId>
+  <name>workbench-module-vector</name>
+  <description>向量看板模块：中文单字/bigram/trigram + 英文数字词 TF-IDF 稀疏向量与余弦检索，含入库脱敏与哈希去重</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>

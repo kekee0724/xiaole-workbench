@@ -251,3 +251,51 @@ CREATE TABLE IF NOT EXISTS ruleflow_integration_events (
   KEY idx_ruleflow_events_type (event_type, id),
   KEY idx_ruleflow_events_business (business_type, business_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 向量看板模块（原 18 面板第 3 个）：原文脱敏 + TF-IDF 稀疏向量倒排索引
+CREATE TABLE IF NOT EXISTS vector_docs (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  hash VARCHAR(64) NOT NULL,
+  source VARCHAR(200) DEFAULT NULL,
+  conversation_id VARCHAR(300) DEFAULT NULL,
+  company VARCHAR(200) DEFAULT NULL,
+  contact VARCHAR(200) DEFAULT NULL,
+  job_title VARCHAR(300) DEFAULT NULL,
+  city VARCHAR(100) DEFAULT NULL,
+  salary VARCHAR(100) DEFAULT NULL,
+  jd MEDIUMTEXT,
+  sender VARCHAR(30) DEFAULT NULL,
+  ts VARCHAR(40) DEFAULT NULL,
+  text MEDIUMTEXT NOT NULL,
+  tf MEDIUMTEXT NOT NULL,
+  ingested_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_vector_docs_hash (hash),
+  KEY idx_vector_docs_conv_ts (conversation_id, ts, id),
+  KEY idx_vector_docs_ts_id (ts, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS vector_terms (
+  term VARCHAR(64) NOT NULL,
+  df INT NOT NULL,
+  idf DOUBLE NOT NULL,
+  PRIMARY KEY (term),
+  KEY idx_vector_terms_df (df)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS vector_postings (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  term VARCHAR(64) NOT NULL,
+  doc_id BIGINT NOT NULL,
+  w DOUBLE NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_vector_postings_term_doc (term, doc_id),
+  KEY idx_vector_postings_term (term),
+  KEY idx_vector_postings_doc (doc_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS vector_meta (
+  k VARCHAR(80) NOT NULL,
+  v VARCHAR(500) NOT NULL,
+  PRIMARY KEY (k)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

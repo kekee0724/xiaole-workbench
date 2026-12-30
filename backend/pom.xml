@@ -23,6 +23,7 @@
     <module>module-executive</module>
     <module>module-lottery</module>
     <module>module-knowledge</module>
+    <module>module-vector</module>
     <module>app</module>
   </modules>
 
@@ -57,6 +58,11 @@
       <dependency>
         <groupId>com.xiaole.workbench</groupId>
         <artifactId>workbench-module-ruleflow</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xiaole.workbench</groupId>
+        <artifactId>workbench-module-vector</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>
