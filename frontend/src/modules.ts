@@ -4,6 +4,7 @@ import { LotteryBoard } from "./pages/lottery/LotteryBoard";
 import { KnowledgeBoard } from "./pages/knowledge/KnowledgeBoard";
 import { RuleflowBoard } from "./pages/ruleflow/RuleflowBoard";
 import { VectorBoard } from "./pages/vector/VectorBoard";
+import { OutsourcingBoard } from "./pages/outsourcing/OutsourcingBoard";
 
 /** 模块注册表：应用壳按此表渲染菜单并切换已实现模块。 */
 export interface WorkbenchModule {
@@ -22,6 +23,7 @@ export const MODULES: WorkbenchModule[] = [
   { id: "knowledge", label: "知识库 RAG", component: KnowledgeBoard },
   { id: "ruleflow", label: "规则流程", component: RuleflowBoard },
   { id: "vector", label: "向量看板", component: VectorBoard },
+  { id: "outsourcing", label: "外包看板", component: OutsourcingBoard },
 ];
 
 export const DEFAULT_MODULE_ID = MODULES[0].id;

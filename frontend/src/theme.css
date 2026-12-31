@@ -115,14 +115,14 @@ body {
   }
 }
 
-/* 窄屏下压缩顶部菜单内边距，保证 4 个模块菜单项完整可见 */
+/* 窄屏下压缩顶部菜单内边距，保证 6 个模块菜单项完整可见 */
 @media (max-width: 640px) {
   header .ant-menu,
   header .ant-menu-item {
-    font-size: 12px !important;
+    font-size: 11px !important;
   }
   header .ant-menu-horizontal > .ant-menu-item {
-    padding-inline: 7px !important;
+    padding-inline: 4px !important;
     margin-inline: 0 !important;
   }
 }

@@ -1,0 +1,47 @@
+/* 外包看板局部样式：沿用工作台深色主题，仅作用于 .outsourcing-board。 */
+.outsourcing-board {
+  --ob-surface2: #0e1d33;
+  --ob-accent-soft: #10324a;
+}
+
+.outsourcing-board .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.outsourcing-board .outsourcing-tab {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--dim);
+  font-size: 0.875rem;
+}
+
+.outsourcing-board .outsourcing-tab.active {
+  border-color: var(--accent);
+  background: var(--ob-accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.outsourcing-board .outsourcing-track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ob-surface2);
+}
+
+.outsourcing-board .outsourcing-row {
+  display: flex;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0.5rem;
+}
+
+.outsourcing-board .outsourcing-row:last-child {
+  border-bottom: 0;
+}
