@@ -299,3 +299,22 @@ CREATE TABLE IF NOT EXISTS vector_meta (
   v VARCHAR(500) NOT NULL,
   PRIMARY KEY (k)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 外包看板模块（原 18 面板第 4 个）：外包登记记录
+CREATE TABLE IF NOT EXISTS outsourcing_records (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  occurred_date VARCHAR(10) NOT NULL,
+  occurred_time VARCHAR(5) DEFAULT NULL,
+  model VARCHAR(20) NOT NULL,
+  task_type VARCHAR(20) NOT NULL,
+  summary VARCHAR(500) NOT NULL,
+  source VARCHAR(200) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT '进行中',
+  result VARCHAR(1000) NOT NULL DEFAULT '',
+  new_session BIT(1) DEFAULT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_outsourcing_records_date (occurred_date, occurred_time, id),
+  KEY idx_outsourcing_records_model_status (model, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

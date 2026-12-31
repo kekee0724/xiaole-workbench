@@ -24,6 +24,7 @@
     <module>module-lottery</module>
     <module>module-knowledge</module>
     <module>module-vector</module>
+    <module>module-outsourcing</module>
     <module>app</module>
   </modules>
 
@@ -63,6 +64,11 @@
       <dependency>
         <groupId>com.xiaole.workbench</groupId>
         <artifactId>workbench-module-vector</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xiaole.workbench</groupId>
+        <artifactId>workbench-module-outsourcing</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>
