@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.xiaole.workbench</groupId>
+    <artifactId>xiaole-workbench</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>workbench-module-agent</artifactId>
+  <name>workbench-module-agent</name>
+  <description>智能代理模块：离线脚本模型 + 工具调用环 + trace，对照图式 Agent 与普通 ChatClient 两种模式（表 agent_applications / agent_runs）</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>

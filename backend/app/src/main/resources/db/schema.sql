@@ -318,3 +318,29 @@ CREATE TABLE IF NOT EXISTS outsourcing_records (
   KEY idx_outsourcing_records_date (occurred_date, occurred_time, id),
   KEY idx_outsourcing_records_model_status (model, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 智能代理模块（原 18 面板第 5 个）：离线脚本模型 + 工具调用环 + trace
+CREATE TABLE IF NOT EXISTS agent_applications (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  company VARCHAR(100) NOT NULL,
+  role VARCHAR(100) NOT NULL,
+  status VARCHAR(100) NOT NULL,
+  next_step VARCHAR(500) NOT NULL DEFAULT '',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_agent_applications_company (company)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS agent_runs (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  mode VARCHAR(16) NOT NULL,
+  question VARCHAR(500) NOT NULL,
+  matched_company VARCHAR(100) DEFAULT NULL,
+  answer VARCHAR(2000) NOT NULL,
+  tool_calls INT NOT NULL DEFAULT 0,
+  trace_json TEXT NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_agent_runs_mode (mode, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
