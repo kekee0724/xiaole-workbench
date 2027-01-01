@@ -1,22 +1,22 @@
 package com.xiaole.workbench.ruleflow.support;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Map;
 
 /** JSON 序列化工具：规则/流程定义中的条件、动作与流程变量统一以 MySQL JSON 列存储。 */
 public final class JsonSupport {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private JsonSupport() {}
 
     public static String write(Object value) {
         try {
             return MAPPER.writeValueAsString(value);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalArgumentException("JSON 序列化失败: " + ex.getOriginalMessage());
         }
     }
@@ -34,7 +34,7 @@ public final class JsonSupport {
     public static <T> T read(String json, TypeReference<T> type) {
         try {
             return MAPPER.readValue(json, type);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalArgumentException("JSON 解析失败: " + ex.getOriginalMessage());
         }
     }
@@ -42,7 +42,7 @@ public final class JsonSupport {
     public static Object tree(String json) {
         try {
             return MAPPER.readTree(json);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new IllegalArgumentException("JSON 解析失败: " + ex.getOriginalMessage());
         }
     }

@@ -65,8 +65,8 @@ function RunView({ run }: { run: AgentRun }) {
 }
 
 /**
- * 智能代理：离线脚本模型 + 工具调用环 + trace。
- * 对照 graph（图式 Agent，显式节点）与 plain（普通 ChatClient，循环藏在客户端内）
+ * 智能代理：实验版 Spring AI Agent + ScriptedChatModel 离线脚本模型。
+ * 对照 graph（ModelGraphAgent/ToolCallLoop 显式节点）与 plain（普通 ChatClient）
  * 两种模式；无真实 LLM、无 API Key，工具真实查后端 MySQL。
  */
 export function AgentBoard() {
@@ -177,11 +177,11 @@ export function AgentBoard() {
             <Bot size={22} /> 智能代理
           </h1>
           <p className="mt-1 text-sm text-[var(--dim)]">
-            离线脚本模型 + 工具调用环 + trace：问投递进度，脚本模型决定调哪个工具，工具真实查库后拼装答复。
+            实验版 ModelGraphAgent/ToolCallLoop + ScriptedChatModel：问投递进度，脚本编排工具调用，工具真实查库。
           </p>
           <p className="mt-1 text-xs text-[var(--dim)]">
-            诚实边界：无真实 LLM、无 API Key、不联网；原样例为 Spring Boot 4.2.1 + Spring AI 2.1.1 +
-            实验性 Spring AI Agent 0.8.1，本工作台 Boot 3.5 下以确定性规则重实现，未接入 Spring AI Agent。
+            诚实边界：已接入实验性 Spring AI Agent 0.8.1（Spring Boot 4.2.1 + Spring AI 2.1.1），
+            但模型是离线 ScriptedChatModel 脚本，不是真实 LLM，无 API Key、不联网，实验版 API 可能变化。
           </p>
         </header>
 

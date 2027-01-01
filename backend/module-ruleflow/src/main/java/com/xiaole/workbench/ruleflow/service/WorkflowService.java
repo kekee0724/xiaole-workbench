@@ -488,7 +488,7 @@ public class WorkflowService {
 
     private static List<NodeSpec> parseNodes(String nodesJson) {
         return JsonSupport.read(nodesJson,
-                new com.fasterxml.jackson.core.type.TypeReference<List<NodeSpec>>() {});
+                new tools.jackson.core.type.TypeReference<List<NodeSpec>>() {});
     }
 
     private static NodeSpec findNode(List<NodeSpec> nodes, String key) {

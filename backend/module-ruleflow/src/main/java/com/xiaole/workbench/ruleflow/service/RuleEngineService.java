@@ -345,7 +345,7 @@ public class RuleEngineService {
     private static String validateJsonObject(String json) {
         String value = json == null || json.isBlank() ? "{}" : json.trim();
         Object parsed = JsonSupport.tree(value);
-        if (!(parsed instanceof com.fasterxml.jackson.databind.JsonNode node) || !node.isObject()) {
+        if (!(parsed instanceof tools.jackson.databind.JsonNode node) || !node.isObject()) {
             throw new IllegalArgumentException("conditionsJson 必须是 JSON 对象");
         }
         ConditionEvaluator.evaluate(value, Map.of());
@@ -396,7 +396,7 @@ public class RuleEngineService {
                 log.getRuleName(), log.isMatched(), log.getConflictStrategy(),
                 JsonSupport.map(log.getInputJson()),
                 JsonSupport.read(log.getExplanationsJson(),
-                        new com.fasterxml.jackson.core.type.TypeReference<List<RuleflowDtos.ConditionExplanation>>() {}),
+                        new tools.jackson.core.type.TypeReference<List<RuleflowDtos.ConditionExplanation>>() {}),
                 parseActions(log.getActionsJson()), log.getReason(), log.getBusinessType(),
                 log.getBusinessId(), log.getCreatedAt());
     }

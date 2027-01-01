@@ -11,12 +11,32 @@
 
   <artifactId>workbench-module-agent</artifactId>
   <name>workbench-module-agent</name>
-  <description>智能代理模块：离线脚本模型 + 工具调用环 + trace，对照图式 Agent 与普通 ChatClient 两种模式（表 agent_applications / agent_runs）</description>
+  <description>智能代理模块：Spring AI Agent 0.8.1 实验版 ModelGraphAgent/ToolCallLoop + ScriptedChatModel 离线脚本模型，对照普通 ChatClient 工具调用（表 agent_applications / agent_runs）</description>
 
   <dependencies>
     <dependency>
       <groupId>com.xiaole.workbench</groupId>
       <artifactId>workbench-common</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.experimental.ai</groupId>
+      <artifactId>spring-ai-agent</artifactId>
+      <version>${spring-ai-agent.version}</version>
+    </dependency>
+    <!-- ScriptedChatModel 是实验项目提供的离线脚本模型，运行时也需要，故不设 test scope -->
+    <dependency>
+      <groupId>org.springframework.experimental.ai</groupId>
+      <artifactId>spring-ai-agent-test</artifactId>
+      <version>${spring-ai-agent.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-client-chat</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

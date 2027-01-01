@@ -1,7 +1,7 @@
 package com.xiaole.workbench.agent.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import com.xiaole.workbench.agent.dto.AgentDtos.ApplicationInput;
 import com.xiaole.workbench.agent.dto.AgentDtos.ApplicationOut;
 import com.xiaole.workbench.agent.dto.AgentDtos.ApplicationsResult;
@@ -22,24 +22,28 @@ import com.xiaole.workbench.agent.repository.AgentRunRepository;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import org.springframework.ai.agent.Agent;
+import org.springframework.ai.agent.graph.ModelGraphAgent;
+import org.springframework.ai.agent.graph.builtins.ToolCallLoop;
+import org.springframework.ai.agent.test.ScriptedChatModel;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 智能代理业务逻辑：离线脚本模型 + 工具调用环 + trace。
+ * 智能代理业务逻辑：Spring AI Agent 0.8.1 实验版 + ScriptedChatModel 离线脚本模型。
  *
- * <p>诚实边界：原样例是 Spring Boot 4.2.1 + Spring AI 2.1.1 + 实验性
- * Spring AI Agent 0.8.1（ModelGraphAgent / ToolCallLoop + ScriptedChatModel
- * 离线脚本模型）。本工作台是 Spring Boot 3.5.6 / Java 17，与实验性 Agent
- * 不兼容，故不硬塞依赖、不声称已接入 Spring AI Agent；这里用确定性规则
- * 模拟脚本模型的决策（问题含公司名调 getApplicationStatus、含「全部/列表/
- * 哪些」调 listApplications、否则不调工具），工具真实查 MySQL，答复由工具
- * 结果拼装。无真实 LLM、无 API Key、不联网。
- *
- * <p>两种模式答复内容等价，区别只在 trace 呈现：graph 模式把模型决策 /
- * 工具执行 / 生成答复拆成显式节点（node:model / node:tool），plain 模式
- * 模拟普通 ChatClient 把工具调用环藏在客户端内部（chatclient:*）。
+ * <p>graph 模式真实使用实验版 {@link ModelGraphAgent} + {@link ToolCallLoop}，
+ * plain 模式真实使用 Spring AI {@link ChatClient} 工具调用；两种模式共用同一
+ * {@link ScriptedChatModel} 脚本与同一组 {@code @Tool} 工具，工具真实查 MySQL。
+ * 脚本由确定性规则按问题生成（命中公司名调 getApplicationStatus、汇总类问题调
+ * listApplications、否则不调工具），因此结果可复现。诚实边界：这是离线脚本
+ * 模型，不是真实 LLM，无 API Key、不联网；Spring AI Agent 仍是实验版，API
+ * 可能变化。
  */
 @Service
 public class AgentService {
@@ -63,25 +67,25 @@ public class AgentService {
                     new ModeInfo(
                             MODE_GRAPH,
                             "图式 Agent（graph）",
-                            "模型决策、工具执行、生成答复是显式节点（node:model / node:tool），"
-                                    + "trace 可观测，节点之间可挂检查点与人工介入；对应原样例的 ModelGraphAgent 思路。"),
+                            "真实使用实验版 ModelGraphAgent + ToolCallLoop，"
+                                    + "模型决策、工具执行、生成答复是显式节点（node:model / node:tool），trace 可观测。"),
                     new ModeInfo(
                             MODE_PLAIN,
                             "普通 ChatClient（plain）",
-                            "工具调用环隐藏在 ChatClient 内部（chatclient:tool-loop），"
-                                    + "调用方只看到最终答复；对应原样例的普通 ChatClient 工具调用对照。"));
+                            "真实使用 Spring AI ChatClient，工具调用环隐藏在客户端内部（chatclient:tool-loop），"
+                                    + "调用方只看到最终答复；与 graph 模式共用脚本模型与工具对照。"));
 
     private final AgentApplicationRepository applicationRepository;
     private final AgentRunRepository runRepository;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public AgentService(
             AgentApplicationRepository applicationRepository,
             AgentRunRepository runRepository,
-            ObjectMapper objectMapper) {
+            JsonMapper jsonMapper) {
         this.applicationRepository = applicationRepository;
         this.runRepository = runRepository;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     /** schema.sql 已由 Spring SQL init 在 JPA 之前执行；此处仅在空表时灌入演示数据。 */
@@ -168,8 +172,9 @@ public class AgentService {
     }
 
     /**
-     * 提问：离线脚本模型按确定性规则决策是否调用工具，工具真实查库，
-     * 答复由工具结果拼装；每次运行落 agent_runs 并返回含 trace 的运行记录。
+     * 提问：确定性规则生成 ScriptedChatModel 脚本，graph 模式经实验版
+     * ModelGraphAgent/ToolCallLoop 执行，plain 模式经 ChatClient 执行；
+     * 工具真实查库，每次运行落 agent_runs 并返回含 trace 的运行记录。
      */
     @Transactional
     public AskResult ask(AskInput input) {
@@ -189,39 +194,11 @@ public class AgentService {
                                 || question.contains("列表")
                                 || question.contains("哪些"));
 
-        List<TraceStep> trace = new ArrayList<>();
-        String answer;
-        int toolCalls;
-        String matchedCompany = null;
-
+        String matchedCompany = matched == null ? null : matched.getCompany();
+        String plannedAnswer;
+        String decisionDetail;
         if (matched != null) {
-            matchedCompany = matched.getCompany();
-            toolCalls = 1;
-            String toolResult =
-                    matched.getCompany()
-                            + " / "
-                            + matched.getRole()
-                            + " / "
-                            + matched.getStatus()
-                            + " / 下一步："
-                            + displayNextStep(matched);
-            trace.add(
-                    step(
-                            trace,
-                            "model",
-                            graph ? "node:model 决策" : "chatclient:model",
-                            "离线脚本模型解析问题，命中公司「"
-                                    + matchedCompany
-                                    + "」，决定调用工具 getApplicationStatus(company=\""
-                                    + matchedCompany
-                                    + "\")"));
-            trace.add(
-                    step(
-                            trace,
-                            "tool",
-                            graph ? "node:tool 执行" : "chatclient:tool-loop",
-                            "工具 getApplicationStatus 真实查库返回：" + toolResult));
-            answer =
+            plannedAnswer =
                     "「"
                             + matched.getCompany()
                             + "」投递的是「"
@@ -231,8 +208,13 @@ public class AgentService {
                             + "。下一步："
                             + displayNextStep(matched)
                             + "。";
+            decisionDetail =
+                    "脚本生成规则命中公司「"
+                            + matchedCompany
+                            + "」，为 ScriptedChatModel 编排工具调用 getApplicationStatus(company=\""
+                            + matchedCompany
+                            + "\")";
         } else if (wantsList) {
-            toolCalls = 1;
             String summary =
                     applications.isEmpty()
                             ? "当前没有投递记录"
@@ -251,44 +233,81 @@ public class AgentService {
                                                                             + a.getStatus()
                                                                             + "）")
                                                     .toList());
-            trace.add(
-                    step(
-                            trace,
-                            "model",
-                            graph ? "node:model 决策" : "chatclient:model",
-                            "离线脚本模型解析问题，识别为汇总类问题，决定调用工具 listApplications()"));
-            trace.add(
-                    step(
-                            trace,
-                            "tool",
-                            graph ? "node:tool 执行" : "chatclient:tool-loop",
-                            "工具 listApplications 真实查库返回：" + summary));
-            answer = summary + "。";
+            plannedAnswer = summary + "。";
+            decisionDetail =
+                    "脚本生成规则识别为汇总类问题，为 ScriptedChatModel 编排工具调用 listApplications()";
         } else {
-            toolCalls = 0;
             String examples =
                     applications.isEmpty()
                             ? "可以先在投递列表里新增一条投递，再问它的进度。"
                             : "可以这样问：「"
                                     + applications.get(0).getCompany()
                                     + "投递到哪一步了？」或「全部投递有哪些？」。";
+            plannedAnswer = "没有查到对应的投递记录。" + examples;
+            decisionDetail =
+                    "脚本生成规则未命中任何公司名，也不是汇总类问题，为 ScriptedChatModel 编排不调用工具";
+        }
+
+        ScriptedChatModel chatModel = new ScriptedChatModel();
+        if (matched != null) {
+            chatModel.replyWithToolCall(
+                    "getApplicationStatus",
+                    jsonMapper.writeValueAsString(Map.of("company", matchedCompany)));
+        } else if (wantsList) {
+            chatModel.replyWithToolCall("listApplications", "{}");
+        }
+        chatModel.reply(plannedAnswer);
+
+        ApplicationTools tools = new ApplicationTools(applicationRepository);
+        String answer;
+        if (graph) {
+            Agent<String, String> agent =
+                    ModelGraphAgent.builder(ToolCallLoop.create(), chatModel)
+                            .instructions("你是投递进度助手，只能通过工具查询投递记录。")
+                            .tools(tools)
+                            .build();
+            answer = agent.result(question).output();
+        } else {
+            answer =
+                    ChatClient.builder(chatModel)
+                            .defaultTools(tools)
+                            .build()
+                            .prompt(question)
+                            .call()
+                            .content();
+        }
+        if (answer == null || answer.isBlank()) {
+            throw new IllegalStateException("脚本模型未返回答复");
+        }
+        int toolCalls = tools.invocations.size();
+
+        List<TraceStep> trace = new ArrayList<>();
+        trace.add(
+                step(
+                        trace,
+                        "model",
+                        graph ? "node:model 决策" : "chatclient:model",
+                        decisionDetail));
+        for (int i = 0; i < tools.invocations.size(); i++) {
             trace.add(
                     step(
                             trace,
-                            "model",
-                            graph ? "node:model 决策" : "chatclient:model",
-                            "离线脚本模型解析问题，未命中任何公司名，也不是汇总类问题，决定不调用工具"));
-            answer = "没有查到对应的投递记录。" + examples;
+                            "tool",
+                            graph ? "node:tool 执行" : "chatclient:tool-loop",
+                            "工具 "
+                                    + tools.invocations.get(i)
+                                    + " 真实查库返回："
+                                    + tools.results.get(i)));
         }
-
         trace.add(
                 step(
                         trace,
                         "final",
                         graph ? "node:model 生成答复" : "chatclient:final",
-                        "脚本模型根据"
-                                + (toolCalls > 0 ? "工具结果" : "决策结果")
-                                + "拼装答复（离线脚本模型，无真实 LLM）"));
+                        (graph
+                                        ? "ModelGraphAgent/ToolCallLoop 执行完成"
+                                        : "ChatClient 工具调用环执行完成")
+                                + "，ScriptedChatModel 返回脚本答复（离线脚本模型，无真实 LLM）"));
 
         AgentRun run = new AgentRun();
         run.setMode(mode);
@@ -364,6 +383,66 @@ public class AgentService {
         return list;
     }
 
+    /** Spring AI @Tool 工具集：graph 与 plain 两种模式共用，真实查 MySQL。 */
+    public static class ApplicationTools {
+
+        private final AgentApplicationRepository repository;
+        private final List<String> invocations = new ArrayList<>();
+        private final List<String> results = new ArrayList<>();
+
+        public ApplicationTools(AgentApplicationRepository repository) {
+            this.repository = repository;
+        }
+
+        @Tool(description = "按公司名查询一条投递的岗位、当前状态与下一步")
+        public String getApplicationStatus(
+                @ToolParam(description = "公司名，须与投递列表中的公司一致") String company) {
+            String result =
+                    repository.findAllByOrderByIdAsc().stream()
+                            .filter(a -> a.getCompany().equals(company))
+                            .findFirst()
+                            .map(
+                                    a ->
+                                            a.getCompany()
+                                                    + " / "
+                                                    + a.getRole()
+                                                    + " / "
+                                                    + a.getStatus()
+                                                    + " / 下一步："
+                                                    + displayNextStep(a))
+                            .orElse("未找到公司「" + company + "」的投递记录");
+            invocations.add("getApplicationStatus");
+            results.add(result);
+            return result;
+        }
+
+        @Tool(description = "列出全部投递及各自状态，用于汇总类问题")
+        public String listApplications() {
+            List<AgentApplication> applications = repository.findAllByOrderByIdAsc();
+            String result =
+                    applications.isEmpty()
+                            ? "当前没有投递记录"
+                            : "共 "
+                                    + applications.size()
+                                    + " 条投递："
+                                    + String.join(
+                                            "；",
+                                            applications.stream()
+                                                    .map(
+                                                            a ->
+                                                                    a.getCompany()
+                                                                            + "（"
+                                                                            + a.getRole()
+                                                                            + "，"
+                                                                            + a.getStatus()
+                                                                            + "）")
+                                                    .toList());
+            invocations.add("listApplications");
+            results.add(result);
+            return result;
+        }
+    }
+
     private String normalizeMode(String mode) {
         if (mode == null || mode.isBlank()) {
             return MODE_GRAPH;
@@ -379,7 +458,7 @@ public class AgentService {
         return new TraceStep(trace.size() + 1, kind, title, detail);
     }
 
-    private String displayNextStep(AgentApplication app) {
+    private static String displayNextStep(AgentApplication app) {
         return app.getNextStep() == null || app.getNextStep().isBlank()
                 ? "暂无记录"
                 : app.getNextStep();
@@ -413,7 +492,7 @@ public class AgentService {
 
     private String writeTrace(List<TraceStep> trace) {
         try {
-            return objectMapper.writeValueAsString(trace);
+            return jsonMapper.writeValueAsString(trace);
         } catch (Exception e) {
             throw new IllegalStateException("trace 序列化失败", e);
         }
@@ -421,7 +500,7 @@ public class AgentService {
 
     private List<TraceStep> readTrace(String traceJson) {
         try {
-            return objectMapper.readValue(traceJson, new TypeReference<List<TraceStep>>() {});
+            return jsonMapper.readValue(traceJson, new TypeReference<List<TraceStep>>() {});
         } catch (Exception e) {
             return List.of();
         }

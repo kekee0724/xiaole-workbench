@@ -1,8 +1,8 @@
 package com.xiaole.workbench.knowledge.support;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import com.xiaole.workbench.knowledge.dto.KnowledgeDtos;
 import com.xiaole.workbench.knowledge.entity.IngestionJob;
 import com.xiaole.workbench.knowledge.entity.KnowledgeChunk;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class KnowledgeMapper {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     public KnowledgeDtos.DocumentDto toDto(KnowledgeDocument d) {
         return new KnowledgeDtos.DocumentDto(
@@ -48,7 +48,7 @@ public class KnowledgeMapper {
         if (json == null || json.isBlank()) return List.of();
         try {
             return MAPPER.readValue(json, new TypeReference<List<KnowledgeDtos.StageTraceEntry>>() {});
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return List.of();
         }
     }
@@ -56,7 +56,7 @@ public class KnowledgeMapper {
     public static String writeTrace(List<KnowledgeDtos.StageTraceEntry> entries) {
         try {
             return MAPPER.writeValueAsString(entries);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return "[]";
         }
     }

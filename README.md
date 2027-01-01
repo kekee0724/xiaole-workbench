@@ -26,7 +26,7 @@ https://workbench.0520888.xyz
 
 ## 技术栈
 
-- 后端：Java 17、Spring Boot 3.5.6、Spring Data JPA / Hibernate 6.6、MySQL 8、Maven 多模块 REST
+- 后端：Java 17（实验版 Agent 在 JDK 17 上需 17.0.19+，也可用更新 JDK）、Spring Boot 4.2.1（Spring Framework 7.1.1、Jackson 3.1.9）、Spring Data JPA / Hibernate 7.4.18、Spring AI 2.1.1 + 实验性 Spring AI Agent 0.8.1、MySQL 8、Maven 多模块 REST
 - 前端：React 19、TypeScript、Vite 7、Ant Design 6 / Ant Design X、Tailwind CSS 4、`@tanstack/react-query`
 - 无 Redis（当前模块不需要，后续模块确有缓存需求时再加）、无登录、无第三方私有 SDK；依赖全部为 Maven / npm 公共版本
 
@@ -168,18 +168,18 @@ https://workbench.0520888.xyz
 
 问一句投递进度，智能代理决定调哪个工具、查库后拼装答复，并把每一步记成 trace。后端位于 `backend/module-agent`（包 `com.xiaole.workbench.agent`），前端位于 `frontend/src/pages/agent`，菜单项「智能代理」在 `frontend/src/modules.ts` 注册，默认模块仍为总裁看板。页面含统计卡（投递数 / 运行数 / 工具调用 / 两种模式次数 / 命中公司）、提问区（预置问题 chips、graph / plain / 双模式对比）、trace 时间线、投递列表（新增 / 编辑 / 删除）、运行历史，以及架构对照与工具清单卡。
 
-### 离线脚本模型与版本取舍（诚实说明）
+### 实验版 Agent 与离线脚本模型（诚实说明）
 
-原样例是 Spring Boot 4.2.1 + Spring AI 2.1.1 + 实验性 Spring AI Agent 0.8.1（ModelGraphAgent / ToolCallLoop + ScriptedChatModel 离线脚本模型，`@Tool` 门面查投递状态，另有普通 ChatClient 工具调用对照）。本工作台是 Spring Boot 3.5.6 / Java 17，与实验性 Agent 不兼容，因此**不硬塞依赖、不声称已接入 Spring AI Agent**；本模块在 Boot 3.5 下诚实重实现「离线脚本模型 + 工具调用环 + trace」：用确定性规则模拟脚本模型决策（问题含某公司名调用 `getApplicationStatus`、含「全部 / 列表 / 哪些」调用 `listApplications`、都不匹配不调用工具并提示示例问题），工具真实查 MySQL，答复由工具结果拼装。**无真实 LLM、无 API Key、不联网**，演示数据全部虚构。
+整个工作台已升至 Spring Boot 4.2.1，本模块真实接入 Spring AI 2.1.1 + 实验性 Spring AI Agent 0.8.1：`graph` 模式用 `ModelGraphAgent` + `ToolCallLoop` 执行，`plain` 模式用普通 `ChatClient` 工具调用对照，两者共用同一组 `@Tool` 工具（`getApplicationStatus` / `listApplications`）真实查 MySQL。模型是实验项目提供的 `ScriptedChatModel` 离线脚本模型，脚本由确定性规则按问题生成（问题含某公司名调用 `getApplicationStatus`、含「全部 / 列表 / 哪些」调用 `listApplications`、都不匹配不调用工具并提示示例问题），结果可复现。**诚实边界：这不是真实 LLM，无 API Key、不联网；Spring AI Agent 仍是实验版，API 可能变化**，演示数据全部虚构。
 
 ### 两种模式对照
 
 | 模式 | 呈现 | trace 步骤标题 |
 | --- | --- | --- |
-| `graph` 图式 Agent | 模型决策 / 工具执行 / 生成答复是显式节点，trace 可观测，节点之间可挂检查点与人工介入（对应原样例 ModelGraphAgent 思路） | `node:model 决策` → `node:tool 执行` → `node:model 生成答复` |
-| `plain` 普通 ChatClient | 工具调用环隐藏在 ChatClient 内部，调用方只看到最终答复（对应原样例普通 ChatClient 对照） | `chatclient:model` → `chatclient:tool-loop` → `chatclient:final` |
+| `graph` 图式 Agent | 模型决策 / 工具执行 / 生成答复是显式节点，trace 可观测，节点之间可挂检查点与人工介入（真实 ModelGraphAgent/ToolCallLoop 执行） | `node:model 决策` → `node:tool 执行` → `node:model 生成答复` |
+| `plain` 普通 ChatClient | 工具调用环隐藏在 ChatClient 内部，调用方只看到最终答复（真实 ChatClient 执行） | `chatclient:model` → `chatclient:tool-loop` → `chatclient:final` |
 
-两种模式答复内容等价，区别只在 trace 呈现与可观测性。工具清单：`getApplicationStatus(company)` 按公司名查岗位 / 状态 / 下一步；`listApplications()` 列出全部投递及状态。
+两种模式共用同一脚本与工具，答复内容等价，区别在执行框架与 trace 可观测性。工具清单：`getApplicationStatus(company)` 按公司名查岗位 / 状态 / 下一步；`listApplications()` 列出全部投递及状态。
 
 ### 截图（真实 MySQL + 后端 + 前端 REST 渲染）
 

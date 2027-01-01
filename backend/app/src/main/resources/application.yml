@@ -22,5 +22,6 @@ spring:
       hibernate:
         format_sql: true
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false

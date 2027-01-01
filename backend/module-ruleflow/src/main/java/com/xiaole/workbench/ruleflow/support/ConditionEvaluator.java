@@ -1,6 +1,6 @@
 package com.xiaole.workbench.ruleflow.support;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +39,7 @@ public final class ConditionEvaluator {
     private static boolean evaluateNode(JsonNode node, Map<String, Object> fields, List<Explanation> out) {
         if (node == null || node.isNull()) return true;
         if (node.has("combinator") && node.has("conditions")) {
-            String combinator = node.path("combinator").asText("AND").toUpperCase();
+            String combinator = node.path("combinator").asString("AND").toUpperCase();
             List<Explanation> branch = new ArrayList<>();
             List<Boolean> results = new ArrayList<>();
             for (JsonNode child : node.path("conditions")) {
@@ -51,8 +51,8 @@ public final class ConditionEvaluator {
                     ? results.stream().anyMatch(Boolean::booleanValue)
                     : results.stream().allMatch(Boolean::booleanValue);
         }
-        String field = node.path("field").asText("");
-        String operator = node.path("operator").asText("EQ").toUpperCase();
+        String field = node.path("field").asString("");
+        String operator = node.path("operator").asString("EQ").toUpperCase();
         Object expected = toJava(node.get("value"));
         Object actual = fields.get(field);
         boolean passed = compare(actual, operator, expected);
@@ -71,7 +71,7 @@ public final class ConditionEvaluator {
             return list;
         }
         if (node.isObject()) return JsonSupport.map(node.toString());
-        return node.asText();
+        return node.asString();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

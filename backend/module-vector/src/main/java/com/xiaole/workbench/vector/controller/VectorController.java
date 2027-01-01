@@ -1,7 +1,7 @@
 package com.xiaole.workbench.vector.controller;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import com.xiaole.workbench.common.ApiResponse;
 import com.xiaole.workbench.vector.dto.VectorDtos.DocInput;
 import com.xiaole.workbench.vector.dto.VectorDtos.DocsRequest;
@@ -40,13 +40,13 @@ public class VectorController {
     private final VectorQueryService queryService;
     private final VectorIndexService indexService;
     private final VectorSeedService seedService;
-    private final ObjectMapper mapper;
+    private final JsonMapper mapper;
 
     public VectorController(
             VectorQueryService queryService,
             VectorIndexService indexService,
             VectorSeedService seedService,
-            ObjectMapper mapper) {
+            JsonMapper mapper) {
         this.queryService = queryService;
         this.indexService = indexService;
         this.seedService = seedService;

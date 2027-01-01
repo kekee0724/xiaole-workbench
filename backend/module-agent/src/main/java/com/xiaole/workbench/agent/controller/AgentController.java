@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 智能代理 REST 接口：离线脚本模型 + 工具调用环 + trace，
+ * 智能代理 REST 接口：实验版 ModelGraphAgent/ToolCallLoop 与 ChatClient 对照 + ScriptedChatModel 离线脚本 + trace，
  * 统一 common.ApiResponse 包装 {ok,message,data}，参数错误返回 400。
  */
 @RestController
@@ -66,7 +66,7 @@ public class AgentController {
         return ApiResponse.ok(service.deleteApplication(id));
     }
 
-    /** 提问：脚本模型决策 + 工具查库 + 答复拼装，落运行记录并返回 trace。 */
+    /** 提问：脚本编排 + Agent/ChatClient 执行 + 工具查库，落运行记录并返回 trace。 */
     @PostMapping("/ask")
     public ApiResponse<AskResult> ask(@RequestBody AskInput request) {
         return ApiResponse.ok(service.ask(request));

@@ -58,7 +58,7 @@ public class KnowledgeService {
     }
 
     public KnowledgeDtos.DocumentListResult listDocuments(String status, String scope) {
-        Specification<KnowledgeDocument> spec = Specification.where(null);
+        Specification<KnowledgeDocument> spec = (root, q, cb) -> cb.conjunction();
         if (status != null && !status.isBlank()) spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status.trim()));
         if (scope != null && !scope.isBlank()) spec = spec.and((root, q, cb) -> cb.equal(root.get("accessScope"), scope.trim()));
         List<KnowledgeDtos.DocumentDto> items = documentRepository.findAll(spec).stream()
@@ -84,7 +84,7 @@ public class KnowledgeService {
     }
 
     public KnowledgeDtos.JobListResult listJobs(Long documentId, String stage) {
-        Specification<IngestionJob> spec = Specification.where(null);
+        Specification<IngestionJob> spec = (root, q, cb) -> cb.conjunction();
         if (documentId != null) spec = spec.and((root, q, cb) -> cb.equal(root.get("documentId"), documentId));
         if (stage != null && !stage.isBlank()) spec = spec.and((root, q, cb) -> cb.equal(root.get("stage"), stage.trim()));
         Map<Long, String> titles = titleMap();
@@ -96,7 +96,7 @@ public class KnowledgeService {
     }
 
     public KnowledgeDtos.ChunkListResult listChunks(Long documentId, String level, Integer page, int limit) {
-        Specification<KnowledgeChunk> spec = Specification.where(null);
+        Specification<KnowledgeChunk> spec = (root, q, cb) -> cb.conjunction();
         if (documentId != null) spec = spec.and((root, q, cb) -> cb.equal(root.get("documentId"), documentId));
         if (level != null && !level.isBlank()) spec = spec.and((root, q, cb) -> cb.equal(root.get("chunkLevel"), level.trim()));
         if (page != null) spec = spec.and((root, q, cb) ->

@@ -25,7 +25,7 @@ services:
       retries: 20
 
   backend:
-    image: eclipse-temurin:17-jre
+    image: eclipse-temurin:21-jre
     container_name: xiaole-workbench-backend
     restart: unless-stopped
     mem_limit: 640m

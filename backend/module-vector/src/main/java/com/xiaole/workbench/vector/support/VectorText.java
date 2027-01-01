@@ -1,7 +1,7 @@
 package com.xiaole.workbench.vector.support;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -22,7 +22,7 @@ public final class VectorText {
     private static final Pattern LATIN_TOKEN = Pattern.compile("[a-z][a-z0-9+#.\\-]{1,}|[0-9]+k?");
     private static final Pattern CJK_RUN = Pattern.compile("[\\u4e00-\\u9fff]+");
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
     private static final TypeReference<LinkedHashMap<String, Integer>> TF_TYPE =
             new TypeReference<>() {};
 
