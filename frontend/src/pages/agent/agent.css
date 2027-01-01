@@ -1,0 +1,61 @@
+/* 智能代理局部样式：沿用工作台深色主题，仅作用于 .agent-board。 */
+.agent-board {
+  --ag-surface2: #0e1d33;
+  --ag-accent-soft: #10324a;
+}
+
+.agent-board .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-board .agent-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--dim);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  min-height: 2rem;
+}
+
+.agent-board .agent-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.agent-board .agent-trace {
+  position: relative;
+  margin-left: 0.5rem;
+  border-left: 2px solid var(--border);
+  padding-left: 1.25rem;
+}
+
+.agent-board .agent-trace-step {
+  position: relative;
+  padding-bottom: 0.875rem;
+}
+
+.agent-board .agent-trace-step:last-child {
+  padding-bottom: 0;
+}
+
+.agent-board .agent-trace-dot {
+  position: absolute;
+  left: calc(-1.25rem - 7px);
+  top: 0.25rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--bg, #050b18);
+}
+
+.agent-board .agent-row {
+  display: flex;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0.5rem;
+}
+
+.agent-board .agent-row:last-child {
+  border-bottom: 0;
+}
