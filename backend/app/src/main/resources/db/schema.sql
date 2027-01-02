@@ -344,3 +344,45 @@ CREATE TABLE IF NOT EXISTS agent_runs (
   PRIMARY KEY (id),
   KEY idx_agent_runs_mode (mode, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 微信看板模块（原 18 面板第 6 个，开源脱敏版）：只存 SnapshotSource 快照，不接真实微信
+CREATE TABLE IF NOT EXISTS messaging_snapshots (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  source_name VARCHAR(100) NOT NULL,
+  captured_at DATETIME(3) NOT NULL,
+  conversation_count INT NOT NULL DEFAULT 0,
+  message_count INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_messaging_snapshots_captured (captured_at, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS messaging_conversations (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  snapshot_id BIGINT NOT NULL,
+  external_key VARCHAR(64) NOT NULL,
+  title VARCHAR(100) NOT NULL,
+  unread_count INT NOT NULL DEFAULT 0,
+  last_message_preview VARCHAR(500) NOT NULL DEFAULT '',
+  last_message_at DATETIME(3) DEFAULT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_messaging_conversations_snapshot (snapshot_id, sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS messaging_messages (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  conversation_id BIGINT NOT NULL,
+  direction VARCHAR(16) NOT NULL,
+  sender_label VARCHAR(50) NOT NULL,
+  content VARCHAR(1000) NOT NULL,
+  sent_at DATETIME(3) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_messaging_messages_conversation (conversation_id, sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

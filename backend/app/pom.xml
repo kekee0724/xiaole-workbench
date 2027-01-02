@@ -47,6 +47,10 @@
       <artifactId>workbench-module-agent</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-module-messaging-monitor</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.mysql</groupId>
       <artifactId>mysql-connector-j</artifactId>
       <scope>runtime</scope>

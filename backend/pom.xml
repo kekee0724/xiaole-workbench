@@ -26,6 +26,7 @@
     <module>module-vector</module>
     <module>module-outsourcing</module>
     <module>module-agent</module>
+    <module>module-messaging-monitor</module>
     <module>app</module>
   </modules>
 
@@ -84,6 +85,11 @@
       <dependency>
         <groupId>com.xiaole.workbench</groupId>
         <artifactId>workbench-module-agent</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xiaole.workbench</groupId>
+        <artifactId>workbench-module-messaging-monitor</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

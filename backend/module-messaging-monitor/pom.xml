@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.xiaole.workbench</groupId>
+    <artifactId>xiaole-workbench</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>workbench-module-messaging-monitor</artifactId>
+  <name>workbench-module-messaging-monitor</name>
+  <description>微信看板模块（开源脱敏版）：只保留 SnapshotSource 抽象与虚构演示数据源，
+    会话/消息快照落库展示，不接真实微信（表 messaging_snapshots / messaging_conversations / messaging_messages）</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.xiaole.workbench</groupId>
+      <artifactId>workbench-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>
