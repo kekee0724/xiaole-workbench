@@ -28,7 +28,7 @@ https://workbench.0520888.xyz
 ## 技术栈
 
 - 后端：Java 17（实验版 Agent 在 JDK 17 上需 17.0.19+，也可用更新 JDK）、Spring Boot 4.2.1（Spring Framework 7.1.1、Jackson 3.1.9）、Spring Data JPA / Hibernate 7.4.18、Spring AI 2.1.1 + 实验性 Spring AI Agent 0.8.1、MySQL 8、Maven 多模块 REST
-- 前端：React 19、TypeScript、Vite 7、Ant Design 6 / Ant Design X、Tailwind CSS 4、`@tanstack/react-query`
+- 前端：React 19.3.1、TypeScript 5.6.3、Vite 7.3.8、Ant Design 6.7.5 / Ant Design X 2.10.0、Tailwind CSS 4.3.5、`@tanstack/react-query`
 - 无 Redis（当前模块不需要，后续模块确有缓存需求时再加）、无登录、无第三方私有 SDK；依赖全部为 Maven / npm 公共版本
 
 ## 模块 #1：总裁看板
@@ -580,7 +580,14 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 
 ## 分支说明
 
-`main` 为主分支。
+| 分支 | 用途 | 状态 |
+| --- | --- | --- |
+| `main` | 主分支，已开源模块与前端依赖的稳定版本 | 持续维护 |
+| `feat/frontend-deps-20270102` | 2027-01-02 前端依赖升级（React / Tailwind） | 已合并 `main` |
+
+## 最近维护记录
+
+- 2027-01-02：前端依赖升级——React / React DOM 19.2.5 → 19.3.1，`@types/react` 19.2.14 → 19.3.4，`@types/react-dom` 19.2.3 → 19.3.0，Tailwind CSS / `@tailwindcss/vite` 4.1.13 → 4.3.5；`npm run build`（`tsc --noEmit && vite build`）通过。模块内容未改动，仍为原 18 面板已开源 6/18。
 
 ## License
 
