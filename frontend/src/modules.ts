@@ -6,6 +6,7 @@ import { RuleflowBoard } from "./pages/ruleflow/RuleflowBoard";
 import { VectorBoard } from "./pages/vector/VectorBoard";
 import { OutsourcingBoard } from "./pages/outsourcing/OutsourcingBoard";
 import { AgentBoard } from "./pages/agent/AgentBoard";
+import { MessagingBoard } from "./pages/messaging-monitor/MessagingBoard";
 
 /** 模块注册表：应用壳按此表渲染菜单并切换已实现模块。 */
 export interface WorkbenchModule {
@@ -26,6 +27,7 @@ export const MODULES: WorkbenchModule[] = [
   { id: "vector", label: "向量看板", component: VectorBoard },
   { id: "outsourcing", label: "外包看板", component: OutsourcingBoard },
   { id: "agent", label: "智能代理", component: AgentBoard },
+  { id: "messaging-monitor", label: "微信看板", component: MessagingBoard },
 ];
 
 export const DEFAULT_MODULE_ID = MODULES[0].id;

@@ -1,0 +1,52 @@
+/* 微信看板局部样式：沿用工作台深色主题，仅作用于 .messaging-board。 */
+.messaging-board {
+  --msg-surface2: #0e1d33;
+  --msg-me: #0e7490;
+  --msg-them: #12283f;
+}
+
+.messaging-board .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.messaging-board .msg-conversation {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.625rem 0.75rem;
+  cursor: pointer;
+}
+
+.messaging-board .msg-conversation:hover {
+  border-color: var(--accent);
+}
+
+.messaging-board .msg-conversation.active {
+  border-color: var(--accent);
+  background: var(--msg-surface2);
+}
+
+.messaging-board .msg-bubble {
+  max-width: 78%;
+  border-radius: 14px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.messaging-board .msg-bubble.me {
+  background: var(--msg-me);
+  color: #ecfeff;
+  border-bottom-right-radius: 4px;
+}
+
+.messaging-board .msg-bubble.them {
+  background: var(--msg-them);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
