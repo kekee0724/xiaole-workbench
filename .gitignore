@@ -19,3 +19,5 @@ dist/
 # 杂项
 *.log
 .DS_Store
+messaging-desktop.png
+messaging-mobile.png

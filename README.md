@@ -1,6 +1,6 @@
 # xiaole-workbench 个人效率工作台
 
-把日常使用的多个效率看板整合到同一个工程里。当前 **原 18 面板已开源 5 个 + 额外新增知识库 RAG、规则流程两个模块**：两个额外模块均不在原 18 面板顺序表内，也不占每日一个模块名额（原 18 模块顺序表与进度口径不变）。这是个人效率工作台演示项目，不是生产系统，不含登录鉴权与多租户；本地 docker-compose 一键起（MySQL 8 + 后端 + 前端），为空密码演示配置，请勿直接暴露到公网，公网演示部署见下方「在线演示」与 deploy/（只读、独立强密码）。
+把日常使用的多个效率看板整合到同一个工程里。当前 **原 18 面板已开源 6 个 + 额外新增知识库 RAG、规则流程两个模块**：两个额外模块均不在原 18 面板顺序表内，也不占每日一个模块名额（原 18 模块顺序表与进度口径不变）。这是个人效率工作台演示项目，不是生产系统，不含正式登录鉴权与多租户（微信看板仅有 VIEWER/ADMIN 演示角色头，见模块 #6）；本地 docker-compose 一键起（MySQL 8 + 后端 + 前端），为空密码演示配置，请勿直接暴露到公网，公网演示部署见下方「在线演示」与 deploy/（只读、独立强密码）。
 
 前端应用壳提供菜单/tab 切换模块，路由形如 `#/executive`；后端采用 Maven 多模块，业务表按模块前缀分表（一库分表），便于后续模块独立演进。
 
@@ -19,10 +19,11 @@ https://workbench.0520888.xyz
 | 3 | 向量看板 | `backend/module-vector`、`frontend/src/pages/vector` | 已上线 | 2026-12-30 |
 | 4 | 外包看板 | `backend/module-outsourcing`、`frontend/src/pages/outsourcing` | 已上线 | 2026-12-31 |
 | 5 | 智能代理 | `backend/module-agent`、`frontend/src/pages/agent` | 已上线 | 2027-01-01 |
+| 6 | 微信看板 | `backend/module-messaging-monitor`、`frontend/src/pages/messaging-monitor` | 已上线（脱敏演示版） | 2027-01-02 |
 | 额外 | 知识库 RAG | `backend/module-knowledge`、`frontend/src/pages/knowledge` | 已上线 | 2026-12-29 |
 | 额外 | 规则流程 | `backend/module-ruleflow`、`frontend/src/pages/ruleflow` | 已上线 | 2026-12-29 |
 
-计数口径：原 18 面板按顺序已开源 **5/18**（总裁看板、抽奖看板、向量看板、外包看板、智能代理）；上表「知识库 RAG」「规则流程」两行为额外新增模块，不在原 18 面板顺序表内、不占每日一个模块名额，单独列示，不写作 6/18。后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
+计数口径：原 18 面板按顺序已开源 **6/18**（总裁看板、抽奖看板、向量看板、外包看板、智能代理、微信看板）；上表「知识库 RAG」「规则流程」两行为额外新增模块，不在原 18 面板顺序表内、不占每日一个模块名额，单独列示。后续规划中（仅列名称，尚未实现，无页面与接口）：好价雷达、任务甘特、日程待办、资料速查。新增模块时在 `frontend/src/modules.ts` 注册页面，在 `backend/` 下新增 `module-*` 并由 `app` 聚合，SQL 表使用对应模块前缀。
 
 ## 技术栈
 
@@ -210,6 +211,47 @@ https://workbench.0520888.xyz
 | `POST /api/agent/seed` | 仅空表灌入演示数据，幂等（见下） | `{seeded,total}` |
 
 表 `agent_applications`（`company` 唯一）与 `agent_runs`（`mode/question/matched_company/answer/tool_calls/trace_json/created_at`）建表 SQL 位于 `backend/app/src/main/resources/db/schema.sql`，Hibernate `ddl-auto: validate` 校验通过。seed 口径与既有模块一致：启动时投递表为空自动灌入 6 条虚构投递，运行表为空时用同一 ask 逻辑真实生成 4 条演示运行（graph / plain 各 2 条）；`POST /api/agent/seed` 幂等，`seeded` 为本次灌入投递条数（非空表为 0、不覆盖已有数据），`total` 为投递总数。
+
+## 模块 #6：微信看板（开源脱敏版）
+
+把消息会话做成快照看板：会话列表（未读角标、最后消息预览）、消息气泡详情（`me` 右 / `them` 左 / `system` 居中）、按会话名与消息正文搜索、数据源状态（在线 / 最近快照时间 / 快照帧数）、手动刷新快照与过期清理。后端位于 `backend/module-messaging-monitor`（包 `com.xiaole.workbench.messaging`），前端位于 `frontend/src/pages/messaging-monitor`，菜单项「微信看板」在 `frontend/src/modules.ts` 注册，路由 `#/messaging-monitor`，默认模块仍为总裁看板。
+
+### 诚实边界：不接真实微信
+
+这是高敏感面板的**脱敏移植**，只保留抽象，不带任何真实能力：
+
+- 后端只依赖 `SnapshotSource` 接口（`name()` / `online()` / `capture()` 返回会话与消息快照），内置唯一实现 `DemoSnapshotSource` 生成 5 个全虚构演示会话、14 条虚构消息（「演示会话A · 项目协作」「演示群聊D · 运动打卡」等，时间相对抓取时刻偏移）。
+- **不包含**真实微信控制、截屏、自动化点击打字、会话抓取或任何真实联系人 / 公司 / 消息内容；仓库里没有这类代码。
+- 若要接自己的真实数据源，请自行实现 `SnapshotSource` 并替换 Spring Bean，同时**自行负责**数据来源的合法授权、平台条款与隐私合规。
+- 鉴权为演示口径：请求头 `X-Workbench-Role: VIEWER|ADMIN`，VIEWER 只读，ADMIN 可刷新 / 清理 / seed，缺失或无效角色返回 403；不硬编码任何真实密码，生产使用请替换为正式登录鉴权。前端提供 VIEWER / ADMIN 切换演示该口径。
+- 快照留存默认 **7 天**（`messaging.monitor.retention-days`，环境变量 `MESSAGING_MONITOR_RETENTION_DAYS`），过期快照连同其会话与消息在刷新、启动与手动清理时删除；前端状态自动拉取间隔默认 **60 秒**（`messaging.monitor.refresh-interval-seconds`，环境变量 `MESSAGING_MONITOR_REFRESH_INTERVAL_SECONDS`），自动拉取只读状态、不触发抓取。
+
+### 截图（真实 MySQL + 后端 + 前端 REST 渲染）
+
+桌面 1440×900：
+
+![微信看板桌面截图](docs/screenshots/messaging-desktop.png)
+
+移动 390×844：
+
+![微信看板移动截图](docs/screenshots/messaging-mobile.png)
+
+两张截图由无头 Chrome 通过 CDP 锁定视口，访问本地前端 `#/messaging-monitor`、经 Vite 代理真实调用 Spring Boot `/api/messaging/*`（连隔离 MySQL 演示库）后截取，展示 5 个演示会话、14 条消息、6 条未读与留存 7 天，与 `GET /api/messaging/status` 一致；移动端 8 个菜单项完整可见、无横向溢出。
+
+### REST 接口
+
+统一使用 `common.ApiResponse` 包装（`{ok,message,data}`），参数错误返回 400、角色不符返回 403，均带明确信息；响应字段 camelCase。全部接口需请求头 `X-Workbench-Role: VIEWER|ADMIN`。
+
+| 方法与路径 | 说明 | `data` 返回 |
+| --- | --- | --- |
+| `GET /api/messaging/status` | 数据源名称/在线、最近快照时间、帧数、会话/消息/未读计数、留存天数、刷新间隔、当前角色 | `{sourceName,sourceOnline,latestSnapshotAt,snapshotCount,conversationCount,messageCount,unreadCount,retentionDays,refreshIntervalSeconds,role}` |
+| `GET /api/messaging/conversations?query=` | 最新快照会话列表；`query` 可选，按标题/预览/消息正文/发送者包含匹配 | `{snapshotAt,conversations:[...]}` |
+| `GET /api/messaging/conversations/{id}` | 会话详情与全部消息气泡（不存在 400） | `{conversation,messages:[...]}` |
+| `POST /api/messaging/refresh` | 手动抓一帧新快照落库并清理过期帧（ADMIN，VIEWER 返回 403） | `{snapshotId,capturedAt,conversationCount,messageCount,prunedSnapshots}` |
+| `POST /api/messaging/cleanup` | 清理超过留存期的快照及其会话/消息（ADMIN） | `{deletedSnapshots,retentionDays,cutoff}` |
+| `POST /api/messaging/seed` | 仅空表时抓一帧演示快照，幂等（ADMIN） | `{seeded,total}` |
+
+表 `messaging_snapshots` / `messaging_conversations` / `messaging_messages` 建表 SQL 位于 `backend/app/src/main/resources/db/schema.sql`，Hibernate `ddl-auto: validate` 校验通过。seed 口径与既有模块一致：启动时快照表为空自动抓一帧演示快照并清理过期帧，`POST /api/messaging/seed` 幂等（`seeded` 为本次新建快照数 0/1，`total` 为快照总数，不覆盖已有数据）。
 
 ## 重点模块：知识库 RAG 与 100MB 大 PDF 处理（额外新增，不占每日名额）
 
@@ -461,7 +503,7 @@ docker compose up -d mysql
 CREATE DATABASE IF NOT EXISTS xiaole_workbench DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据），若 `lottery_entries` 为空则由 `LotteryService` 生成 9 条相对日期的演示抽奖（幂等，不覆盖已有数据），若 `knowledge_documents` 为空则由 `KnowledgeSeedService` 灌入 6 份虚构文档 / 3542 条父子 chunk / 7 条任务（幂等；`POST /api/knowledge/seed` 重复调用不重复造数据），若 `rule_definitions` 为空则由 `RuleflowSeedService` 灌入 11 条规则 / 6 个流程定义与流转样例（幂等；`POST /api/ruleflow/seed` 重复调用不重复造数据），若 `vector_docs` 为空则由 `VectorSeedService` 灌入 26 条全虚构演示记录与 TF-IDF 索引（幂等；`POST /api/vector/seed` 重复调用不重复造数据，不读本地私人文件），若 `outsourcing_records` 为空则由 `OutsourcingService` 灌入 18 条全虚构演示外包记录（幂等；`POST /api/outsourcing/seed` 重复调用不重复造数据），若 `agent_applications` 为空则由 `AgentService` 灌入 6 条全虚构演示投递、运行表为空时再用同一 ask 逻辑生成 4 条演示运行（幂等；`POST /api/agent/seed` 重复调用不重复造数据），各业务模块再以真实 record 生成联动演示记录。
+后端启动时由 `spring.sql.init` 在 JPA 之前执行 `db/schema.sql` 建表，Hibernate 以 `ddl-auto: validate` 校验实体映射；若 `executive_employees` 为空则由 `EmployeeService` 执行 `db/seed.sql` 灌入 15 名演示员工（幂等，不覆盖已有数据），若 `lottery_entries` 为空则由 `LotteryService` 生成 9 条相对日期的演示抽奖（幂等，不覆盖已有数据），若 `knowledge_documents` 为空则由 `KnowledgeSeedService` 灌入 6 份虚构文档 / 3542 条父子 chunk / 7 条任务（幂等；`POST /api/knowledge/seed` 重复调用不重复造数据），若 `rule_definitions` 为空则由 `RuleflowSeedService` 灌入 11 条规则 / 6 个流程定义与流转样例（幂等；`POST /api/ruleflow/seed` 重复调用不重复造数据），若 `vector_docs` 为空则由 `VectorSeedService` 灌入 26 条全虚构演示记录与 TF-IDF 索引（幂等；`POST /api/vector/seed` 重复调用不重复造数据，不读本地私人文件），若 `outsourcing_records` 为空则由 `OutsourcingService` 灌入 18 条全虚构演示外包记录（幂等；`POST /api/outsourcing/seed` 重复调用不重复造数据），若 `agent_applications` 为空则由 `AgentService` 灌入 6 条全虚构演示投递、运行表为空时再用同一 ask 逻辑生成 4 条演示运行（幂等；`POST /api/agent/seed` 重复调用不重复造数据），若 `messaging_snapshots` 为空则由 `MessagingService` 经 `DemoSnapshotSource` 抓一帧全虚构演示快照（5 会话 / 14 消息，幂等；`POST /api/messaging/seed` 需 ADMIN 角色头、不重复造数据），各业务模块再以真实 record 生成联动演示记录。
 
 ### 2. 启动后端
 
@@ -480,6 +522,8 @@ mvn spring-boot:run
 | `DB_URL` | `jdbc:mysql://127.0.0.1:3306/xiaole_workbench?...` | JDBC 连接串 |
 | `DB_USERNAME` | `root` | 数据库用户 |
 | `DB_PASSWORD` | 空 | 数据库密码 |
+| `MESSAGING_MONITOR_RETENTION_DAYS` | `7` | 微信看板快照留存天数 |
+| `MESSAGING_MONITOR_REFRESH_INTERVAL_SECONDS` | `60` | 微信看板前端状态自动拉取间隔（秒） |
 
 例如本机 MySQL 使用 `3307` 端口时：
 
@@ -512,6 +556,7 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 │   ├── module-vector/              向量看板模块（com.xiaole.workbench.vector）
 │   ├── module-outsourcing/         外包看板模块（com.xiaole.workbench.outsourcing）
 │   ├── module-agent/               智能代理模块（com.xiaole.workbench.agent）
+│   ├── module-messaging-monitor/   微信看板模块（com.xiaole.workbench.messaging，脱敏演示版）
 │   └── app/                        唯一 Spring Boot 启动入口 + application.yml + db/{schema,seed}.sql
 ├── frontend/
 │   ├── src/App.tsx                 应用壳与菜单路由
@@ -523,14 +568,15 @@ Vite 默认监听 `5173`，将 `/api` 代理到 `http://127.0.0.1:18080`；后�
 │   ├── src/pages/ruleflow/         规则流程页面、REST 请求层与局部样式
 │   ├── src/pages/vector/           向量看板页面、REST 请求层与局部样式
 │   ├── src/pages/outsourcing/      外包看板页面、REST 请求层与局部样式
-│   └── src/pages/agent/            智能代理页面、REST 请求层与局部样式
+│   ├── src/pages/agent/            智能代理页面、REST 请求层与局部样式
+│   └── src/pages/messaging-monitor/ 微信看板页面、REST 请求层与局部样式
 ├── docs/screenshots/               桌面与移动真实截图
 └── docker-compose.yml              MySQL 8 一键启动
 ```
 
 ## 演示数据说明
 
-`backend/app/src/main/resources/db/seed.sql` 中的 15 名员工与任务文案均为虚构演示数据，不含真实个人信息、账号或凭证。抽奖看板的 9 条演示抽奖由 `LotteryService` 在空表时生成，主办方为「示例品牌A/示例科技/示例生活」等虚构名称，链接均为 `https://example.com/...`，奖品为耳机、图书、咖啡券等通用奖品，日期相对启动时间偏移；同样不含真实品牌活动、链接、账号或姓名。知识库 RAG 的 6 份文档、3542 条 chunk、7 条任务与 8 条评测样例由 `KnowledgeSeedService` 生成，产品型号「星桥智控 X200 工业网关」及安装/维护/规格参数全部虚构，不含真实姓名、手机号、邮箱、token 或公司信息；业务化来源文档（抽奖规则说明、员工手册与任务规范、面试准备资料与项目复盘、受限薪酬测算表）同样为虚构示例。规则流程模块的 11 条规则、6 个流程定义、命中日志与审批样例由 `RuleflowSeedService` 及各联动 seed 生成，处理人使用 `demo-employee-01` / `demo-reviewer-01` / `demo-finance-01` 等虚构标签，链接为 `example.com`，不含真实姓名、联系方式或凭证。向量看板的 26 条演示记录由 `VectorSeedService` 生成，公司仅用「示例科技/示例云服/示例数据」、联系人仅用「演示联系人A/B/C」、岗位/城市/薪资为通用演示值、JD 为虚构文本、日期相对启动时间偏移，不含真实姓名、真实公司、真实链接、账号、手机号、邮箱或凭证。外包看板的 18 条演示记录由 `OutsourcingService` 在空表时生成，覆盖 6 个模型、9 种任务类型与 4 种状态，简述/来源/结果均为「演示：…」「演示会话」等通用演示文案，日期相对启动时间偏移，不含真实姓名、公司、链接、账号或凭证。智能代理的 6 条演示投递由 `AgentService` 在空表时生成，公司仅用「示例金融科技 / 示例银行科技 / 示例云厂商 / 示例零售集团 / 示例医疗科技 / 示例物流平台」、岗位与状态为通用演示值、下一步为通用演示文案，4 条演示运行由同一 ask 逻辑真实生成；无真实 LLM、无 API Key，不含真实姓名、真实公司、链接、账号、手机号、邮箱或凭证。替换成自己的数据时可直接编辑 seed / 演示数据生成逻辑，或通过界面/REST 增删改。
+`backend/app/src/main/resources/db/seed.sql` 中的 15 名员工与任务文案均为虚构演示数据，不含真实个人信息、账号或凭证。抽奖看板的 9 条演示抽奖由 `LotteryService` 在空表时生成，主办方为「示例品牌A/示例科技/示例生活」等虚构名称，链接均为 `https://example.com/...`，奖品为耳机、图书、咖啡券等通用奖品，日期相对启动时间偏移；同样不含真实品牌活动、链接、账号或姓名。知识库 RAG 的 6 份文档、3542 条 chunk、7 条任务与 8 条评测样例由 `KnowledgeSeedService` 生成，产品型号「星桥智控 X200 工业网关」及安装/维护/规格参数全部虚构，不含真实姓名、手机号、邮箱、token 或公司信息；业务化来源文档（抽奖规则说明、员工手册与任务规范、面试准备资料与项目复盘、受限薪酬测算表）同样为虚构示例。规则流程模块的 11 条规则、6 个流程定义、命中日志与审批样例由 `RuleflowSeedService` 及各联动 seed 生成，处理人使用 `demo-employee-01` / `demo-reviewer-01` / `demo-finance-01` 等虚构标签，链接为 `example.com`，不含真实姓名、联系方式或凭证。向量看板的 26 条演示记录由 `VectorSeedService` 生成，公司仅用「示例科技/示例云服/示例数据」、联系人仅用「演示联系人A/B/C」、岗位/城市/薪资为通用演示值、JD 为虚构文本、日期相对启动时间偏移，不含真实姓名、真实公司、真实链接、账号、手机号、邮箱或凭证。外包看板的 18 条演示记录由 `OutsourcingService` 在空表时生成，覆盖 6 个模型、9 种任务类型与 4 种状态，简述/来源/结果均为「演示：…」「演示会话」等通用演示文案，日期相对启动时间偏移，不含真实姓名、公司、链接、账号或凭证。智能代理的 6 条演示投递由 `AgentService` 在空表时生成，公司仅用「示例金融科技 / 示例银行科技 / 示例云厂商 / 示例零售集团 / 示例医疗科技 / 示例物流平台」、岗位与状态为通用演示值、下一步为通用演示文案，4 条演示运行由同一 ask 逻辑真实生成；无真实 LLM、无 API Key，不含真实姓名、真实公司、链接、账号、手机号、邮箱或凭证。微信看板的 5 个演示会话与 14 条消息由 `DemoSnapshotSource` 在抓取时生成，会话名仅用「演示会话A/B/C/E」「演示群聊D」、发送者仅用「演示联系人A/B/C」「演示成员D1/D2」，正文均为虚构演示文案、时间相对抓取时刻偏移，不接真实微信、不含真实姓名、公司、联系方式、账号或凭证。替换成自己的数据时可直接编辑 seed / 演示数据生成逻辑，或通过界面/REST 增删改。
 
 ## 分支说明
 
